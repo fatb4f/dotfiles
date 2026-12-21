@@ -13,6 +13,7 @@ policy: {
 	allowedContractRoot: ".admin/contracts"
 	excludedPrefixes: [
 		".codex/",
+		".github/",
 		".git/",
 		".venv/",
 		".pytest_cache/",

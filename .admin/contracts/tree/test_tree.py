@@ -23,6 +23,7 @@ class TreeCheckTest(unittest.TestCase):
             touch(root / ".admin" / "contracts" / "session" / "main.cue", "package session\n")
             touch(root / ".admin" / "contracts" / "session" / "fixtures" / "negative" / "x" / "a.cue", "package x\n")
             touch(root / ".codex" / "legacy" / "schema.cue", "package legacy\n")
+            touch(root / ".github" / "contracts" / "ci.cue", "package ci\n")
             touch(root / "dist" / "ignored.cue", "package ignored\n")
             self.assertEqual(check.check(root), 0)
 
