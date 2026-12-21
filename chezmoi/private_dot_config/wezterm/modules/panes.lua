@@ -34,9 +34,127 @@ local function resize_key_table(direction)
 	return keys
 end
 
+local function shorten_home(path)
+	local home = wezterm.home_dir
+	if home and home ~= "" then
+		if path == home then
+			return "~"
+		end
+		if path:sub(1, #home + 1) == home .. "/" then
+			return "~" .. path:sub(#home + 1)
+		end
+	end
+	return path
+end
+
+local function pane_cwd(mux_pane)
+	local cwd = mux_pane:get_current_working_dir()
+	if not cwd then
+		return ""
+	end
+	local path = ""
+	if type(cwd) == "string" then
+		path = cwd:gsub("^file://[^/]*", "")
+	elseif cwd.file_path then
+		path = cwd.file_path
+	end
+	return shorten_home(path)
+end
+
+local function pane_choice_label(win_id, tab_idx, mux_pane, is_active)
+	local proc = mux_pane:get_foreground_process_name() or ""
+	proc = proc:match("([^/]+)$") or proc
+	local title = mux_pane:get_title() or ""
+	local summary = title
+	if summary ~= "" and proc ~= "" and summary ~= proc then
+		summary = summary .. " (" .. proc .. ")"
+	elseif summary == "" then
+		summary = proc ~= "" and proc or "shell"
+	end
+
+	local cwd = pane_cwd(mux_pane)
+	local marker = is_active and "*" or " "
+	local suffix = cwd ~= "" and ("  " .. cwd) or ""
+	return string.format(
+		"%s [w%d t%d p%d] %s%s",
+		marker,
+		win_id,
+		tab_idx,
+		mux_pane:pane_id(),
+		summary,
+		suffix
+	)
+end
+
+local function fuzzy_select_pane()
+	return wezterm.action_callback(function(window, pane)
+		local current_win_id = window:window_id()
+		local current_pane_id = pane:pane_id()
+		local choices = {}
+		local targets = {}
+
+		for _, mux_win in ipairs(wezterm.mux.all_windows()) do
+			local win_id = mux_win:window_id()
+			for tab_idx, mux_tab in ipairs(mux_win:tabs()) do
+				for _, mux_pane in ipairs(mux_tab:panes()) do
+					local pid = mux_pane:pane_id()
+					local id = tostring(pid)
+					table.insert(choices, {
+						id = id,
+						label = pane_choice_label(win_id, tab_idx, mux_pane, pid == current_pane_id),
+					})
+					targets[id] = {
+						window = mux_win,
+						tab = mux_tab,
+						pane = mux_pane,
+					}
+				end
+			end
+		end
+
+		window:perform_action(
+			act.InputSelector({
+				title = "Select pane",
+				fuzzy = true,
+				choices = choices,
+				action = wezterm.action_callback(function(_inner_window, _inner_pane, id, _label)
+					if not id then
+						return
+					end
+					local target = targets[id]
+					if not target then
+						return
+					end
+					target.tab:activate()
+					target.pane:activate()
+					if target.window:window_id() ~= current_win_id then
+						local gui_win = target.window:gui_window()
+						if gui_win then
+							gui_win:focus()
+						end
+					end
+				end),
+			}),
+			pane
+		)
+	end)
+end
+
 function M.apply_to_config(config)
 	config.keys = config.keys or {}
 	config.key_tables = config.key_tables or {}
+
+	wezterm.on("format-window-title", function(tab, pane, tabs, panes, _config)
+		local title = tab.tab_title
+		if not title or #title == 0 then
+			title = pane.title
+		end
+		if not title or #title == 0 then
+			title = "wezterm"
+		end
+		local count_flag = (#tabs == 1 and #panes == 1) and "1" or "n"
+		return string.format("%s [wez:%d:%d:%s]", title, tab.window_id, pane.pane_id, count_flag)
+	end)
 
 	table.insert(config.keys, {
 		key = "s",
@@ -65,6 +183,22 @@ function M.apply_to_config(config)
 			mode = "Activate",
 			show_pane_ids = true,
 		}),
+	})
+	table.insert(config.keys, {
+		key = "o",
+		mods = "ALT",
+		action = fuzzy_select_pane(),
+	})
+	table.insert(config.keys, {
+		key = " ",
+		mods = "ALT",
+		action = wezterm.action_callback(function(_window, pane)
+			wezterm.background_child_process({
+				wezterm.home_dir .. "/.local/bin/fuzzel-pane",
+				"--pane-id",
+				tostring(pane:pane_id()),
+			})
+		end),
 	})
 
 	for key, direction in pairs(direction_keys) do
