@@ -1,7 +1,13 @@
 local M = {}
 
 function M.login_shell()
-	return os.getenv("SHELL") or "zsh"
+	return "/usr/bin/bash"
+end
+
+function M.interactive_args()
+	return {
+		"/usr/bin/fish",
+	}
 end
 
 function M.login_args()
@@ -24,7 +30,9 @@ function M.login_shell_cmd()
 end
 
 function M.titled_cmd(title, cmd)
-	return M.shell_cmd("wezterm cli set-tab-title " .. string.format("%q", title) .. " >/dev/null 2>&1; exec " .. cmd)
+	return M.shell_cmd(
+		"wezterm cli set-tab-title " .. string.format("%q", title) .. " >/dev/null 2>&1; exec " .. cmd
+	)
 end
 
 return M
