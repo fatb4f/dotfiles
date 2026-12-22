@@ -1,7 +1,52 @@
-# Helix config.toml — normalized commented reference
-#
-# Entire file is inert: every TOML assignment and table header is commented out.
-# Uncomment only the sections/keys you want to override.
+# Helix config.toml — active profile for Helix master
+
+theme = "tinty"
+
+[editor]
+line-number = "relative"
+cursorline = true
+bufferline = "multiple"
+color-modes = true
+popup-border = "all"
+rainbow-brackets = true
+end-of-line-diagnostics = "warning"
+
+[editor.cursor-shape]
+normal = "block"
+insert = "bar"
+select = "underline"
+
+[editor.indent-guides]
+render = true
+character = "╎"
+skip-levels = 1
+
+[editor.lsp]
+display-inlay-hints = true
+auto-document-highlight = true
+inlay-hints-length-limit = 40
+
+[editor.inline-diagnostics]
+cursor-line = "warning"
+other-lines = "error"
+
+[keys.normal]
+tab = "move_parent_node_end"
+S-tab = "move_parent_node_start"
+
+[keys.insert]
+S-tab = "move_parent_node_start"
+
+[keys.select]
+tab = "extend_parent_node_end"
+S-tab = "extend_parent_node_start"
+
+# -----------------------------------------------------------------------------
+# Commented reference
+# -----------------------------------------------------------------------------
+# Everything below is inert. Uncomment only sections or keys that should
+# intentionally override Helix defaults, taking care not to duplicate the
+# active tables above.
 #
 # Sources supplied:
 #   - editor.md   -> editor configuration

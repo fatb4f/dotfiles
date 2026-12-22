@@ -1,7 +1,0 @@
-[selene]
-base = "lua53"
-name = "wezterm"
-
-[wezterm]
-any = true
-

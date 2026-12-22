@@ -1,0 +1,128 @@
+@experiment(functions)
+
+package positive
+
+import "dotfiles.local/admin/.admin/contracts/session"
+
+valid: session.#SessionContract & {
+	fuzzel: {
+		launchPrefix:          "app2unit -s a --"
+		terminal:              "/usr/bin/wezterm start -- {cmd}"
+		listExecutablesInPath: "no"
+		executeInput:          "none"
+		rendered: """
+			[main]
+			list-executables-in-path=no
+			launch-prefix=app2unit -s a --
+			terminal=/usr/bin/wezterm start -- {cmd}
+
+			[key-bindings]
+			execute-input=none
+
+			"""
+	}
+	fuzzelPane: {
+		inPaneSplitCommand: "/usr/bin/wezterm cli --no-auto-start split-pane --pane-id"
+		detachPrefix:       "app2unit -s a --"
+		fallbackTerminal:   "app2unit -s a -- /usr/bin/wezterm start --"
+		rendered: """
+			#!/usr/bin/bash
+			set -euo pipefail
+
+			SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
+			APP2UNIT="${HOME}/.local/bin/app2unit"
+			WEZTERM="/usr/bin/wezterm"
+
+			case "${1:-}" in
+			--in-pane)
+				shift
+				pane_id="$1"
+				shift
+				if [ -n "$pane_id" ] && [ "$pane_id" != "-" ]; then
+					exec "$WEZTERM" cli --no-auto-start split-pane --pane-id "$pane_id" -- "$@"
+				fi
+				exec "$APP2UNIT" -s a -- "$WEZTERM" start -- "$@"
+				;;
+			--detach)
+				shift
+				if [ "${1:-}" = "$SELF" ] && [ "${2:-}" = "--in-pane" ]; then
+					exec "$@"
+				fi
+				exec "$APP2UNIT" -s a -- "$@" </dev/null >/dev/null 2>&1
+				;;
+			esac
+
+			"""
+	}
+	envSlices: {
+		variable: "APP2UNIT_SLICES"
+		value:    "a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice"
+	}
+	backgroundSlice: {
+		unit:             "background-graphical.slice"
+		memoryAccounting: "yes"
+		memoryHigh:       "1024M"
+		memoryMax:        "1536M"
+		rendered: """
+			[Slice]
+			MemoryAccounting=yes
+			MemoryHigh=1024M
+			MemoryMax=1536M
+
+			"""
+	}
+	appSlice: {
+		unit:             "app-graphical.slice"
+		memoryAccounting: "yes"
+		memoryHigh:       "5120M"
+		rendered: """
+			[Slice]
+			MemoryAccounting=yes
+			MemoryHigh=5120M
+
+			"""
+	}
+	maskedDaemon: {
+		relPath:    ".config/systemd/user/wayland-wm-app-daemon.service"
+		kind:       "symlink"
+		linkTarget: "/dev/null"
+	}
+	iwgtkOverride: {
+		relPath: ".config/autostart/iwgtk-indicator.desktop"
+		type:    "Application"
+		name:    "iwgtk-indicator"
+		hidden:  true
+	}
+}
+
+validDispatchCheck: session.#VerifyFuzzelPaneDispatch(candidate: valid.fuzzelPane) & {
+	ok:      true
+	reasons: []
+}
+
+failClosedDispatchCheck: session.#VerifyFuzzelPaneDispatch(candidate: {
+	inPaneSplitCommand: "app2unit -s a -- /usr/bin/wezterm cli --no-auto-start split-pane --pane-id"
+	detachPrefix:       "app2unit -s a --"
+	fallbackTerminal:   "app2unit -s a -- /usr/bin/wezterm start --"
+	rendered: """
+		#!/usr/bin/bash
+		case "${1:-}" in
+		--in-pane)
+			exec "$APP2UNIT" -s a -- "$WEZTERM" cli --no-auto-start split-pane --pane-id "$pane_id" -- "$@"
+			exec "$APP2UNIT" -s a -- "$WEZTERM" start -- "$@"
+			;;
+		--detach)
+			if [ "${1:-}" = "$SELF" ] && [ "${2:-}" = "--in-pane" ]; then
+				exec "$@"
+			fi
+			exec "$APP2UNIT" -s a -- "$@" </dev/null >/dev/null 2>&1
+			;;
+		esac
+		"""
+}) & {
+	ok: false
+	reasons: [
+		"fuzzel-pane.split-app2unit-forbidden: split-pane IPC must invoke wezterm cli directly without app2unit",
+		"fuzzel-pane.split-command-invalid: in-pane split must run wezterm cli --no-auto-start split-pane --pane-id",
+	]
+}

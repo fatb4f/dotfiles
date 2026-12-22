@@ -1,0 +1,23 @@
+# Follow the terminal's ANSI palette, which WezTerm receives from Tinty.
+inherits = "base16_terminal"
+
+"ui.cursorline.primary" = { bg = "gray" }
+"ui.cursorline.secondary" = { bg = "gray" }
+"ui.virtual.indent-guide" = { fg = "gray", modifiers = ["dim"] }
+"ui.virtual.inlay-hint" = { fg = "light-gray", modifiers = ["dim", "italic"] }
+"ui.virtual.inlay-hint.parameter" = { fg = "light-yellow", modifiers = ["dim", "italic"] }
+"ui.virtual.inlay-hint.type" = { fg = "light-blue", modifiers = ["dim", "italic"] }
+
+"ui.statusline.normal" = { fg = "black", bg = "light-blue" }
+"ui.statusline.insert" = { fg = "black", bg = "light-green" }
+"ui.statusline.select" = { fg = "black", bg = "light-magenta" }
+
+"diagnostic.hint" = { underline = { color = "light-cyan", style = "dotted" } }
+"diagnostic.info" = { underline = { color = "light-blue", style = "dotted" } }
+"diagnostic.warning" = { underline = { color = "light-yellow", style = "curl" } }
+"diagnostic.error" = { underline = { color = "light-red", style = "curl" } }
+
+hint = "light-cyan"
+info = "light-blue"
+warning = "light-yellow"
+error = "light-red"

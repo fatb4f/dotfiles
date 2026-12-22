@@ -66,6 +66,16 @@ import (
 	_pathsSorted:     list.IsSortedStrings(_occurrencePaths) & true
 })
 
+#GitCommittedSnapshotProjectionShape: close({
+	schema:            "kernel.git-committed-snapshot-projection.v0"
+	observation:       #GitCommittedSnapshotObservation
+	schemaDigest:      #Digest
+	policyDigest:      #Digest
+	observationDigest: #Digest
+	graph:             #ContextGraphSnapshot
+	collected:         #ContextCollectedEvidenceEnvelope
+})
+
 #GitCommittedSnapshotProjection: close({
 	schema: "kernel.git-committed-snapshot-projection.v0"
 

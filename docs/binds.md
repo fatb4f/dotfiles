@@ -7,6 +7,7 @@ This is the effective WezTerm binding set for workspace, window, tab, and pane m
 | Binding | Action |
 |---|---|
 | `Alt+s` | Open the sessionizer. |
+| `Alt+p` | Open the Python learning workspace (Helix and a terminal in `~/src/python`). |
 | `Alt+9` | Open the fuzzy workspace launcher. |
 | `Ctrl+Shift+N` | Open a new window. |
 | `Alt+Enter` | Toggle full screen. |
@@ -38,9 +39,20 @@ This is the effective WezTerm binding set for workspace, window, tab, and pane m
 | `Ctrl+Shift+D` | Split down, launching the configured shell. |
 | `Ctrl+Shift+Z` | Toggle zoom for the active pane. |
 | `Ctrl+Shift+W` | Close the active pane after confirmation. |
-| `Ctrl+Shift+O` | Open pane selection with pane IDs. |
+| `Ctrl+Shift+O` | Open visual in-tab pane selection with pane IDs. |
+| `Alt+o` | Fuzzy-select any pane across all WezTerm windows and tabs. |
+| `Alt+Space` | Launch `fuzzel-pane` for the active WezTerm pane. |
 | `Ctrl+Shift+h/j/k/l` | Activate the pane left/down/up/right. |
 | `Ctrl+Shift+Left/Down/Up/Right` | Activate the pane in the arrow direction. |
 | `Ctrl+Shift+Alt+h/j/k/l`, then `1…9` | Resize left/down/up/right by 10%…90% of the active pane's current width or height. |
 
 The percentage resize prefix is active for two seconds. Horizontal directions use the pane's column count; vertical directions use its visible row count. An unrecognized follow-up key cancels the pending resize.
+
+## desktop/compositor
+
+| Binding | Action |
+|---|---|
+| `Mod+p` | Open the Passage password picker (`passage-fuzzel`). |
+| `Mod+s` | Enter the `system` modal layer (connectivity and audio menus/TUIs; `Escape` exits). |
+| `Mod+Shift+h` | Send the active WezTerm pane or window to `eDP-1` (internal display). |
+| `Mod+Shift+l` | Send the active WezTerm pane or window to `HDMI-A-1` (external display). |

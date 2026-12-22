@@ -61,11 +61,10 @@ for mutation in corpus["invalidMutations"]:
     )
 PY
 
+cd "$MODEL_ROOT"
 echo "==> Validate normalized repository context graph"
-"$CUE_BIN" vet -c -d '#ContextGraphSnapshot' \
-  "$MODEL_ROOT" "$work/snapshot.json"
-"$CUE_BIN" vet -c -d '#ContextGraphResolution' \
-  "$MODEL_ROOT" "$work/resolution.json"
+"$CUE_BIN" vet -c -d '#ContextGraphSnapshot' . "$work/snapshot.json"
+"$CUE_BIN" vet -c -d '#ContextGraphResolution' . "$work/resolution.json"
 
 for envelope in "$work"/invalid/*.json; do
   definition="$($PYTHON_BIN -c 'import json,sys; print(json.load(open(sys.argv[1]))["definition"])' "$envelope")"
@@ -81,7 +80,7 @@ Path(sys.argv[2]).write_text(
 )
 PY
   if "$CUE_BIN" vet -c -d "$definition" \
-    "$MODEL_ROOT" "$value_path" >/dev/null 2>&1; then
+    . "$value_path" >/dev/null 2>&1; then
     echo "FAIL: invalid context graph fixture passed: $envelope" >&2
     exit 1
   fi
