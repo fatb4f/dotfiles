@@ -1,6 +1,4 @@
-@experiment(functions)
-
-package session
+package modules
 
 import "dotfiles.local/admin/.admin/contracts/foundation"
 
@@ -534,7 +532,7 @@ _fuzzelIni: """
 	cancel=Escape Control+c Control+bracketleft
 	"""
 
-contract: #SessionContract & {
+sessionContract: #SessionContract & {
 	fuzzel: {
 		launchPrefix:          "app2unit -s a --"
 		terminal:              "/usr/bin/wezterm start -- {cmd}"
@@ -604,7 +602,7 @@ artifacts: [...foundation.#Artifact] & [
 		relPath:  ".local/bin/fuzzel-pane"
 		kind:     "file"
 		mode:     "0755"
-		contents: contract.fuzzelPane.rendered
+		contents: sessionContract.fuzzelPane.rendered
 	},
 	{
 		id:       "session-fuzzel-ini"
@@ -612,7 +610,7 @@ artifacts: [...foundation.#Artifact] & [
 		relPath:  ".config/fuzzel/fuzzel.ini"
 		kind:     "file"
 		mode:     "0644"
-		contents: contract.fuzzel.rendered
+		contents: sessionContract.fuzzel.rendered
 	},
 	{
 		id:       "session-envd-slices"
@@ -620,14 +618,14 @@ artifacts: [...foundation.#Artifact] & [
 		relPath:  ".config/environment.d/10_session_slices.conf"
 		kind:     "file"
 		mode:     "0644"
-		contents: contract.envSlices.rendered
+		contents: sessionContract.envSlices.rendered
 	},
 	{
 		id:         "session-mask-wayland-wm-app-daemon"
 		owner:      "session"
-		relPath:    contract.maskedDaemon.relPath
-		kind:       contract.maskedDaemon.kind
-		linkTarget: contract.maskedDaemon.linkTarget
+		relPath:    sessionContract.maskedDaemon.relPath
+		kind:       sessionContract.maskedDaemon.kind
+		linkTarget: sessionContract.maskedDaemon.linkTarget
 	},
 	{
 		id:       "session-background-slice-memory"
@@ -635,7 +633,7 @@ artifacts: [...foundation.#Artifact] & [
 		relPath:  ".config/systemd/user/background-graphical.slice.d/50-memory.conf"
 		kind:     "file"
 		mode:     "0644"
-		contents: contract.backgroundSlice.rendered
+		contents: sessionContract.backgroundSlice.rendered
 	},
 	{
 		id:       "session-app-slice-memory"
@@ -643,14 +641,14 @@ artifacts: [...foundation.#Artifact] & [
 		relPath:  ".config/systemd/user/app-graphical.slice.d/50-memory.conf"
 		kind:     "file"
 		mode:     "0644"
-		contents: contract.appSlice.rendered
+		contents: sessionContract.appSlice.rendered
 	},
 	{
 		id:       "session-autostart-iwgtk-hidden"
 		owner:    "session"
-		relPath:  contract.iwgtkOverride.relPath
+		relPath:  sessionContract.iwgtkOverride.relPath
 		kind:     "file"
 		mode:     "0644"
-		contents: contract.iwgtkOverride.rendered
+		contents: sessionContract.iwgtkOverride.rendered
 	},
 ]

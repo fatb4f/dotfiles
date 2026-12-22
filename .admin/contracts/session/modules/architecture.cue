@@ -1,0 +1,40 @@
+@experiment(functions)
+
+package modules
+
+import tmpl "dotfiles.local/admin/.admin/contracts/template"
+
+#Architecture: tmpl.#Module & {
+	packageName: "session"
+	modules: {
+		"architecture.cue": [
+			{name: "#Architecture", kind: "schema", doc: "Registry of this package and its public declarations."},
+			{name: "contract", kind: "value", doc: "Concrete introspection catalog for adapters."},
+		]
+		"schema.cue": [
+			{name: "#FuzzelConfig", kind: "schema", doc: "Validated Fuzzel launcher INI configuration contract."},
+			{name: "#EnvDSliceFile", kind: "schema", doc: "Validated environment.d APP2UNIT_SLICES declaration."},
+			{name: "#SystemdSliceDropin", kind: "schema", doc: "Validated systemd graphical slice memory drop-in."},
+			{name: "#MaskSymlink", kind: "schema", doc: "Validated systemd user unit mask symlink to /dev/null."},
+			{name: "#AutostartOverride", kind: "schema", doc: "Validated hidden XDG autostart desktop override."},
+			{name: "#FuzzelPaneWrapper", kind: "schema", doc: "Strict fuzzel-pane split-pane IPC and app2unit dispatch contract."},
+			{name: "#FuzzelPaneCandidate", kind: "schema", doc: "Permissive fuzzel-pane candidate input for fail-closed verification."},
+			{name: "#FuzzelPaneCheckResult", kind: "schema", doc: "Structured verification result for fuzzel-pane dispatch checks."},
+			{name: "#SessionContract", kind: "schema", doc: "Aggregate session launcher and slice contract."},
+		]
+		"verify.cue": [
+			{name: "#VerifyFuzzelPaneDispatchFn", kind: "signature", doc: "Validate fuzzel-pane split-pane IPC and app2unit dispatch invariants."},
+			{name: "#VerifyFuzzelPaneDispatch", kind: "function", signature: "#VerifyFuzzelPaneDispatchFn", doc: "Return fail-closed check results for a candidate fuzzel-pane wrapper."},
+		]
+		"artifacts.cue": [
+			{name: "sessionContract", kind: "value", doc: "Concrete validated session launcher and slice configuration."},
+			{name: "artifacts", kind: "value", doc: "Projected session domain artifacts for the host projector."},
+		]
+		"properties.cue": [
+			{name: "#MutationClass", kind: "schema", doc: "Enumerated adversarial mutation classes for session contracts."},
+			{name: "assertionCatalog", kind: "value", doc: "Contract property catalog mapping invariants to negative fixtures."},
+		]
+	}
+}
+
+contract: tmpl.#Build(spec: #Architecture)

@@ -1,6 +1,4 @@
-@experiment(functions)
-
-package wezterm
+package modules
 
 import (
 	"list"
@@ -108,33 +106,3 @@ _moduleDependencies: [
 	_bindLabels:       [for s in sections for b in s.binds {b.label}]
 	_uniqueBindLabels: true & list.UniqueItems(_bindLabels)
 })
-
-#RenderBindRowFn: func(b: #WeztermBind) -> string
-
-#RenderBindRow: #RenderBindRowFn & (func(b: #WeztermBind) -> string: strings.Join([
-	"|",
-	if b.followUp != _|_ {"`\(b.label)`, then `\(b.followUp)`"},
-	if b.followUp == _|_ {"`\(b.label)`"},
-	"|",
-	b.action,
-	"|",
-], " "))
-
-#RenderBindSectionFn: func(s: #WeztermBindSection) -> string
-
-#RenderBindSection: #RenderBindSectionFn & (func(s: #WeztermBindSection) -> string: strings.Join([
-	"## \(s.heading)",
-	"",
-	"| Binding | Action |",
-	"|---|---|",
-	for b in s.binds {#RenderBindRow(b)},
-	for n in s.notes {"\n" + n},
-], "\n"))
-
-#RenderBindsDocFn: func(doc: #WeztermBindings) -> string
-
-#RenderBindsDoc: #RenderBindsDocFn & (func(doc: #WeztermBindings) -> string: strings.Join([
-	"# \(doc.title)",
-	doc.intro,
-	for s in doc.sections {#RenderBindSection(s)},
-], "\n\n"))

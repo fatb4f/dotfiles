@@ -1,6 +1,4 @@
-@experiment(functions)
-
-package session
+package modules
 
 import "dotfiles.local/admin/.admin/contracts/foundation"
 
