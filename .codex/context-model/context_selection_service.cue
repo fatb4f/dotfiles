@@ -228,7 +228,8 @@ import (
 		previous:   Previous
 		visited:    Visited
 	}
-	records: [for _, candidateEntity in _candidateEvaluation.candidates {
+	records: [for candidateKey in list.SortStrings([for key, _ in _candidateEvaluation.candidates {key}]) {
+		let candidateEntity = _candidateEvaluation.candidates[candidateKey]
 		let predecessors = list.SortStrings([for relationshipID, relationship in Snapshot.relationships
 		if len([for predicate in Predicates
 		if predicate == relationship.predicate {predicate}]) > 0 &&
@@ -492,7 +493,8 @@ import (
 
 	_frontier0: #ContextSelectionFrontier & {
 		distance: 0
-		entities: [for _, rootEntity in _rootSet {
+		entities: [for rootKey in list.SortStrings([for key, _ in _rootSet {key}]) {
+			let rootEntity = _rootSet[rootKey]
 			entity:      rootEntity
 			distance:    0
 			direction:   "root"
@@ -730,7 +732,7 @@ import (
 
 #ContextCommittedSelectionEvaluation: close({
 	#ContextSelectionEvaluation
-	CommittedProjection=committedProjection: #GitCommittedSnapshotProjection
+	CommittedProjection=committedProjection: #GitCommittedSnapshotProjectionShape
 	CommittedEffectivePathEvaluation=effectivePathEvaluation: #GitCommittedEffectivePathEvaluation & {
 		snapshotID: CommittedProjection.graph.snapshotID
 		committed: [for occurrence in CommittedProjection.observation.occurrences {
@@ -769,7 +771,7 @@ import (
 
 #ContextOverlaySelectionEvaluation: close({
 	#ContextSelectionEvaluation
-	CommittedProjection=committedProjection: #GitCommittedSnapshotProjection
+	CommittedProjection=committedProjection: #GitCommittedSnapshotProjectionShape
 	OverlayProjection=overlayProjection:     #GitOverlayProjection
 	_committedBinding:                       OverlayProjection.committed.observationDigest & CommittedProjection.observationDigest
 	OverlayEffectivePathEvaluation=effectivePathEvaluation: #GitEffectivePathEvaluation & {

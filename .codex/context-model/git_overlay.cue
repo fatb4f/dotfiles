@@ -239,7 +239,7 @@ import (
 #GitOverlayProjection: close({
 	schema: "kernel.git-overlay-projection.v0"
 
-	Committed=committed:       #GitCommittedSnapshotProjection
+	Committed=committed:       #GitCommittedSnapshotProjectionShape
 	Observation=observation:   #GitOverlayObservation
 	SchemaDigest=schemaDigest: #Digest
 	PolicyDigest=policyDigest: #Digest
