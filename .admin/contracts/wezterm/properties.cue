@@ -32,5 +32,19 @@ propertyCatalog: #WeztermPropertyCatalog & {
 			negativeFixture: "fixtures/negative/no-bash-login-shell/invalid.cue"
 			enforcedBy:      "#WeztermArtifactSet"
 		},
+		{
+			id:              "wezterm.modules.complete"
+			description:     "Every local WezTerm module or color file referenced by projected Lua artifacts must be projected in the artifact set."
+			positiveFixture: "fixtures/positive/valid.cue"
+			negativeFixture: "fixtures/negative/missing-required-module/invalid.cue"
+			enforcedBy:      "#WeztermArtifactSet"
+		},
+		{
+			id:              "wezterm.binds.valid"
+			description:     "Structured WezTerm keybinds must specify non-empty keys (allowing Space for Alt+Space), non-blank modifiers/labels/actions, and unique labels."
+			positiveFixture: "fixtures/positive/valid.cue"
+			negativeFixture: "fixtures/negative/invalid-keybind/invalid.cue"
+			enforcedBy:      "#WeztermBindings"
+		},
 	]
 }

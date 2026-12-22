@@ -542,6 +542,12 @@ contract: #SessionContract & {
 		executeInput:          "none"
 		rendered:              _fuzzelIni + "\n"
 	}
+	fuzzelPane: {
+		inPaneSplitCommand: "/usr/bin/wezterm cli --no-auto-start split-pane --pane-id"
+		detachPrefix:       "app2unit -s a --"
+		fallbackTerminal:   "app2unit -s a -- /usr/bin/wezterm start --"
+		rendered:           _fuzzelPaneScript + "\n"
+	}
 	envSlices: {
 		variable: "APP2UNIT_SLICES"
 		value:    "a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice"
@@ -598,7 +604,7 @@ artifacts: [...foundation.#Artifact] & [
 		relPath:  ".local/bin/fuzzel-pane"
 		kind:     "file"
 		mode:     "0755"
-		contents: _fuzzelPaneScript + "\n"
+		contents: contract.fuzzelPane.rendered
 	},
 	{
 		id:       "session-fuzzel-ini"

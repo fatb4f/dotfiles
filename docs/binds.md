@@ -7,6 +7,7 @@ This is the effective WezTerm binding set for workspace, window, tab, and pane m
 | Binding | Action |
 |---|---|
 | `Alt+s` | Open the sessionizer. |
+| `Alt+p` | Open the Python learning workspace (Helix and a terminal in `~/src/python`). |
 | `Alt+9` | Open the fuzzy workspace launcher. |
 | `Ctrl+Shift+N` | Open a new window. |
 | `Alt+Enter` | Toggle full screen. |

@@ -7,7 +7,8 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 #MutationClass:
 	"fuzzel-uwsm-app-launch-prefix" |
 		"envd-invalid-specifier" |
-		"slice-missing-memory-high"
+		"slice-missing-memory-high" |
+		"fuzzel-pane-split-wrapped-in-app2unit"
 
 assertionCatalog: foundation.#ContractPropertyCatalog & {
 	schema: "dotfiles.session.properties.v1"
@@ -44,6 +45,17 @@ assertionCatalog: foundation.#ContractPropertyCatalog & {
 			expectedResult:   "reject"
 			rejectionCode:    "slice.missing-memory-high"
 			negativeFixture:  "fixtures/negative/slice-missing-memory-high"
+		}
+		"fuzzel-pane.no-app2unit-on-split-pane": {
+			description:      "fuzzel-pane invokes wezterm cli --no-auto-start split-pane directly for existing pane IDs (inheriting WezTerm's slice) and reserves app2unit -s a -- for --detach GUI launches and the no-pane-ID wezterm start fallback."
+			targetDefinition: "#FuzzelPaneWrapper"
+			preconditions:    ["Session launcher renders .local/bin/fuzzel-pane."]
+			mutationClass:    "fuzzel-pane-split-wrapped-in-app2unit"
+			preservedTerms:   ["detachPrefix", "fallbackTerminal"]
+			changedTerms:     ["inPaneSplitCommand", "rendered"]
+			expectedResult:   "reject"
+			rejectionCode:    "fuzzel-pane.split-app2unit-forbidden"
+			negativeFixture:  "fixtures/negative/fuzzel-pane-split-wrapped-in-app2unit"
 		}
 	}
 }

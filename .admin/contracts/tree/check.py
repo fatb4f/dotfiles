@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,14 +12,14 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = HERE.parents[2]
-PINNED_CUE = "/home/_404/.local/share/go/bin/cue"
 
 
 def resolve_cue(requested: str | None) -> str:
     if requested:
         return requested
-    if Path(PINNED_CUE).is_file():
-        return PINNED_CUE
+    env_cue = os.environ.get("CUE_BIN")
+    if env_cue:
+        return env_cue
     found = shutil.which("cue")
     if found:
         return found
@@ -116,7 +117,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="repository root to inspect")
     parser.add_argument("--index", action="store_true", help="validate stage-zero git index instead of working tree")
-    parser.add_argument("--cue", default=None, help="CUE executable (defaults to pinned v0.18.1)")
+    parser.add_argument("--cue", default=None, help="CUE executable (defaults to $CUE_BIN or cue on PATH)")
     args = parser.parse_args()
     try:
         return check(args.root, index=args.index, cue=args.cue)

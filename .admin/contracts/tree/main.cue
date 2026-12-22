@@ -25,6 +25,7 @@ policy: {
 	forbiddenPaths: [
 		"contracts",
 		"chezmoi/private_dot_config/private_pinnacle-desktop",
+		"chezmoi/private_dot_config/wezterm",
 		"chezmoi/private_dot_mullvad-browser",
 	]
 }

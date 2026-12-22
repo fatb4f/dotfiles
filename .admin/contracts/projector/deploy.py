@@ -16,7 +16,6 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-PINNED_CUE = "/home/_404/.local/share/go/bin/cue"
 
 ALLOWED_MODES = {"0600", "0644", "0700", "0755"}
 ZSH_TOMBSTONES = (".zshenv", ".zprofile", ".config/zsh")
@@ -37,8 +36,9 @@ FORBIDDEN_PREFIXES = (
 def resolve_cue(requested: str | None) -> str:
     if requested:
         return requested
-    if Path(PINNED_CUE).is_file():
-        return PINNED_CUE
+    env_cue = os.environ.get("CUE_BIN")
+    if env_cue:
+        return env_cue
     found = shutil.which("cue")
     if found:
         return found
@@ -382,7 +382,7 @@ def main() -> int:
     mode.add_argument("--check", action="store_true", help="compare live $HOME targets against dist/")
     mode.add_argument("--apply", action="store_true", help="build, back up drift, and atomically install to $HOME")
     parser.add_argument("--retire-zsh", action="store_true", help="back up and remove retired zsh tombstones")
-    parser.add_argument("--cue", default=None, help="CUE executable (defaults to pinned v0.18.1)")
+    parser.add_argument("--cue", default=None, help="CUE executable (defaults to $CUE_BIN or cue on PATH)")
     parser.add_argument("--projector", type=Path, default=HERE, help="projector contract directory")
     parser.add_argument("--home", type=Path, default=Path.home(), help="target home directory")
     parser.add_argument("--dist", type=Path, default=REPO_ROOT / "dist", help="staging directory")
