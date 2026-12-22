@@ -1,6 +1,6 @@
 @experiment(functions)
 
-package wezterm
+package modules
 
 import (
 	"list"

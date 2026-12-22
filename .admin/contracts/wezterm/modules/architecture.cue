@@ -1,0 +1,43 @@
+@experiment(functions)
+
+package modules
+
+import tmpl "dotfiles.local/admin/.admin/contracts/template"
+
+#Architecture: tmpl.#Module & {
+	packageName: "wezterm"
+	modules: {
+		"architecture.cue": [
+			{name: "#Architecture", kind: "schema", doc: "Registry of the wezterm contract package and its public declarations."},
+			{name: "contract", kind: "value", doc: "Concrete introspection catalog for the wezterm contract package."},
+		]
+		"schema.cue": [
+			{name: "#WeztermArtifact", kind: "schema", doc: "Projected artifact owned by the wezterm domain."},
+			{name: "#WeztermArtifactSet", kind: "schema", doc: "Validated set of WezTerm Lua artifacts with dependency closure and invariants."},
+			{name: "#BindSource", kind: "schema", doc: "Origin classification for a documented WezTerm binding."},
+			{name: "#WeztermBind", kind: "schema", doc: "Structured WezTerm keybind entry allowing Space keys."},
+			{name: "#WeztermBindSection", kind: "schema", doc: "Named section of WezTerm bindings and trailing notes."},
+			{name: "#WeztermBindings", kind: "schema", doc: "Complete structured WezTerm bindings document with uniqueness checks."},
+		]
+		"render.cue": [
+			{name: "#RenderBindRowFn", kind: "signature", doc: "Render one structured WezTerm binding as a Markdown table row."},
+			{name: "#RenderBindRow", kind: "function", signature: "#RenderBindRowFn", doc: "Format a single WezTerm binding row including optional follow-up key."},
+			{name: "#RenderBindSectionFn", kind: "signature", doc: "Render one WezTerm binding section as Markdown."},
+			{name: "#RenderBindSection", kind: "function", signature: "#RenderBindSectionFn", doc: "Format a section heading, binding table, and trailing notes."},
+			{name: "#RenderBindsDocFn", kind: "signature", doc: "Render the full WezTerm bindings catalog as Markdown."},
+			{name: "#RenderBindsDoc", kind: "function", signature: "#RenderBindsDocFn", doc: "Format the complete docs/binds.md document deterministically."},
+		]
+		"artifacts.cue": [
+			{name: "artifacts", kind: "value", doc: "Projected WezTerm runtime Lua configuration and module artifacts."},
+			{name: "weztermBindings", kind: "value", doc: "Structured catalog of active WezTerm, default, and compositor bindings."},
+			{name: "renderedBindsDoc", kind: "value", doc: "Deterministic Markdown projection matching docs/binds.md."},
+		]
+		"properties.cue": [
+			{name: "#WeztermProperty", kind: "schema", doc: "Named WezTerm contract invariant with positive and negative fixtures."},
+			{name: "#WeztermPropertyCatalog", kind: "schema", doc: "Catalog of WezTerm contract properties."},
+			{name: "propertyCatalog", kind: "value", doc: "Published catalog of verified WezTerm invariants."},
+		]
+	}
+}
+
+contract: tmpl.#Build(spec: #Architecture)
