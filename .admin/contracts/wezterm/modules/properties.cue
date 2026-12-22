@@ -1,4 +1,4 @@
-package wezterm
+package modules
 
 import "dotfiles.local/admin/.admin/contracts/foundation"
 
