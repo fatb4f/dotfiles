@@ -63,14 +63,15 @@ package modules
 		prune:  false
 	}
 	ownership: {
-		semantics: ".admin/contracts/hooks/modules"
-		types:     "src/host_admin/modules/hooks_models.py"
-		runtime:   "src/host_admin/modules/hooks.py"
-		manifest:  ".agents/hooks.json"
-		shim:      ".agents/hooks/run-hook.sh"
-		telemetry: ".admin/contracts/hooks/build/telemetry"
-		projector: ".admin/contracts/hooks/scripts/project.py"
-		lockOwner: "uv"
+		semantics:  ".admin/contracts/hooks/modules"
+		types:      "src/host_admin/modules/hooks_models.py"
+		runtime:    "src/host_admin/modules/hooks.py"
+		manifest:   ".agents/hooks.json"
+		shim:       ".agents/hooks/run-hook.sh"
+		swarmGuard: ".agents/hooks/swarm_guard.py"
+		telemetry:  ".admin/contracts/hooks/build/telemetry"
+		projector:  ".admin/contracts/hooks/scripts/project.py"
+		lockOwner:  "uv"
 	}
 	reconciliation: {
 		desired:           "manifest"

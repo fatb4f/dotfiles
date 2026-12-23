@@ -55,7 +55,14 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#Project", kind: "schema", doc: "Enrolled repository entry in the hooks project inventory."},
 			{name: "#Inventory", kind: "schema", doc: "Unique list of enrolled repositories."},
 			{name: "inventory", kind: "value", doc: "Active repository inventory for Phase 4 (dotfiles enrolled)."},
-			{name: "manifest", kind: "value", doc: "Concrete workflow-gate .agents/hooks.json manifest."},
+			{name: "manifest", kind: "value", doc: "Concrete dotfiles .agents/hooks.json manifest (workflow-gate + swarm guard)."},
+		]
+		"swarm.cue": [
+			{name: "#SwarmGuardPolicy", kind: "schema", doc: "Closed per-repository swarm guardrail policy."},
+			{name: "#DefaultSwarmGuardPolicy", kind: "schema", doc: "Default swarm guardrail policy values."},
+			{name: "#SwarmGuardTarget", kind: "schema", doc: "Enrolled repository target binding a swarm policy to its projected hooks manifest."},
+			{name: "#SwarmHooksManifest", kind: "schema", doc: "Reusable swarm guardrail hook entries for Antigravity hooks.json."},
+			{name: "swarmTargets", kind: "value", doc: "Projected swarm-guard targets (dotfiles, pinnacle-desktop, ivac)."},
 		]
 		"telemetry.cue": [
 			{name: "#HooksMetricAttributes", kind: "schema", doc: "Closed low-cardinality metric attributes (gate, event, decision)."},
