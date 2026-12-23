@@ -1,0 +1,3 @@
+file_format: "definition_manifest/2.0"
+description: "Dotfiles host hooks offline evaluation counters"
+schema_url: "https://github.com/fatb4f/dotfiles/schemas/hooks/0.1.0"

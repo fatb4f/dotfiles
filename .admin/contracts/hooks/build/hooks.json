@@ -1,0 +1,28 @@
+{
+  "workflow-gate": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "./hooks/run-hook.sh --event PostToolUse",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "write_file|edit_file|run_command"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "./hooks/run-hook.sh --event PreToolUse",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "run_command"
+      }
+    ]
+  }
+}
