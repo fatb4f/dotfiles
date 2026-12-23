@@ -1,0 +1,7 @@
+{
+    "name": "com.github.browserpass.native",
+    "description": "Browserpass native component for Passage (.age) + rage",
+    "path": "/home/_404/.local/bin/browserpass-passage",
+    "type": "stdio",
+    "allowed_extensions": ["browserpass@maximbaz.com"]
+}

@@ -1,0 +1,480 @@
+{
+  "actionCatalog": {
+    "actions": {
+      "AudioMenu": {
+        "bind": {
+          "key": "a",
+          "layer": "system",
+          "mods": "none"
+        },
+        "capability": "connectivity",
+        "description": "Audio quick menu",
+        "exec": {
+          "argv": [
+            "/usr/bin/pwmenu",
+            "-l",
+            "fuzzel"
+          ],
+          "kind": "app2unit",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "AudioTui": {
+        "bind": {
+          "key": "a",
+          "layer": "system",
+          "mods": "shift"
+        },
+        "capability": "connectivity",
+        "description": "Audio mixer TUI (wiremix)",
+        "exec": {
+          "argv": [
+            "/usr/bin/wiremix"
+          ],
+          "kind": "wezterm-tui",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "BluetoothMenu": {
+        "bind": {
+          "key": "b",
+          "layer": "system",
+          "mods": "none"
+        },
+        "capability": "connectivity",
+        "description": "Bluetooth quick menu",
+        "exec": {
+          "argv": [
+            "/usr/bin/bzmenu",
+            "-l",
+            "fuzzel"
+          ],
+          "kind": "app2unit",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "BluetoothTui": {
+        "bind": {
+          "key": "b",
+          "layer": "system",
+          "mods": "shift"
+        },
+        "capability": "connectivity",
+        "description": "Bluetooth TUI (bluetui)",
+        "exec": {
+          "argv": [
+            "/usr/bin/bluetui"
+          ],
+          "kind": "wezterm-tui",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "Passage": {
+        "bind": {
+          "key": "p",
+          "layer": "default",
+          "mods": "mod"
+        },
+        "capability": "credentials",
+        "description": "Pick a password from Passage",
+        "exec": {
+          "args": [],
+          "homeRelative": ".local/bin/passage-fuzzel",
+          "kind": "app2unit",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "VpnTui": {
+        "bind": {
+          "key": "v",
+          "layer": "system",
+          "mods": "none"
+        },
+        "capability": "connectivity",
+        "description": "WireGuard VPN TUI",
+        "exec": {
+          "argv": [
+            "/usr/bin/sudo",
+            "/usr/bin/tui-wireguard"
+          ],
+          "kind": "wezterm-tui",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "WifiMenu": {
+        "bind": {
+          "key": "w",
+          "layer": "system",
+          "mods": "none"
+        },
+        "capability": "connectivity",
+        "description": "Wi-Fi quick menu",
+        "exec": {
+          "argv": [
+            "/usr/bin/iwmenu",
+            "-l",
+            "fuzzel"
+          ],
+          "kind": "app2unit",
+          "slice": "a"
+        },
+        "group": "Apps"
+      },
+      "WifiTui": {
+        "bind": {
+          "key": "w",
+          "layer": "system",
+          "mods": "shift"
+        },
+        "capability": "connectivity",
+        "description": "Wi-Fi TUI (impala)",
+        "exec": {
+          "argv": [
+            "/usr/bin/impala"
+          ],
+          "kind": "wezterm-tui",
+          "slice": "a"
+        },
+        "group": "Apps"
+      }
+    },
+    "layers": [
+      "system"
+    ],
+    "modalEntries": [
+      {
+        "action": "EnterLayer",
+        "key": "s",
+        "layer": "default",
+        "mods": "mod",
+        "target": "system"
+      },
+      {
+        "action": "ExitLayer",
+        "key": "Escape",
+        "layer": "system",
+        "mods": "none"
+      }
+    ],
+    "schema": "desktop.external-actions/v1"
+  },
+  "artifacts": [
+    {
+      "contents": "# shellcheck shell=bash\n# ~/.bash_profile\n\nif [ -r \"$HOME/.bashrc\" ]; then\n\t# shellcheck source=/dev/null\n\t. \"$HOME/.bashrc\"\nfi\n\n_dotfiles_path_prepend() {\n\tlocal _xdg_data _gobin _entry _prefix=\"\"\n\t_xdg_data=\"${XDG_DATA_HOME:-$HOME/.local/share}\"\n\t_gobin=\"${GOBIN:-${_xdg_data}/go/bin}\"\n\tGOBIN=\"$_gobin\"\n\texport GOBIN\n\n\tfor _entry in \\\n\t\t\"${XDG_DATA_BIN:-$HOME/.local/bin}\" \\\n\t\t\"${TOOL_PATH_HOME:-${_xdg_data}/path}\" \\\n\t\t\"${CARGO_HOME:-${_xdg_data}/cargo}/bin\" \\\n\t\t\"$_gobin\" \\\n\t\t\"${BUN_INSTALL:-$HOME/.cache/.bun}/bin\" \\\n\t\t\"${npm_config_prefix:-${_xdg_data}/npm}/bin\" \\\n\t\t\"${CODEX_BIN:-${_xdg_data}/codex/bin}\"; do\n\t\t[ -n \"$_entry\" ] || continue\n\t\tcase \":${_prefix}:\" in\n\t\t\t*\":${_entry}:\"*) continue ;;\n\t\tesac\n\t\tcase \":${PATH-}:\" in\n\t\t\t*\":${_entry}:\"*) continue ;;\n\t\tesac\n\t\t_prefix=\"${_prefix:+${_prefix}:}${_entry}\"\n\tdone\n\n\tif [ -n \"$_prefix\" ]; then\n\t\tPATH=\"${_prefix}${PATH:+:${PATH}}\"\n\tfi\n\texport PATH\n}\n\n_dotfiles_env_expand() {\n\tlocal _src=\"$1\"\n\tlocal _stop=\"$2\"\n\tlocal _len=${#_src}\n\tlocal _out=\"\" _ch _next _rest _var _op _vval _sub\n\n\twhile [ \"$_DOTFILES_ENV_POS\" -lt \"$_len\" ]; do\n\t\t_ch=\"${_src:_DOTFILES_ENV_POS:1}\"\n\t\tif [ \"$_stop\" = \"1\" ] && [ \"$_ch\" = \"}\" ]; then\n\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 1))\n\t\t\t_DOTFILES_ENV_OUT=\"$_out\"\n\t\t\treturn 0\n\t\tfi\n\t\tif [ \"$_ch\" != '$' ]; then\n\t\t\t_out=\"${_out}${_ch}\"\n\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 1))\n\t\t\tcontinue\n\t\tfi\n\n\t\t_next=\"${_src:$((_DOTFILES_ENV_POS + 1)):1}\"\n\t\tif [ \"$_next\" = \"{\" ]; then\n\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 2))\n\t\t\t_rest=\"${_src:_DOTFILES_ENV_POS}\"\n\t\t\tif [[ ! \"$_rest\" =~ ^([A-Za-z_][A-Za-z0-9_]*) ]]; then\n\t\t\t\treturn 2\n\t\t\tfi\n\t\t\t_var=\"${BASH_REMATCH[1]}\"\n\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + ${#_var}))\n\t\t\t_vval=\"${!_var-}\"\n\t\t\t_op=\"${_src:_DOTFILES_ENV_POS:1}\"\n\t\t\tif [ \"$_op\" = \"}\" ]; then\n\t\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 1))\n\t\t\t\t_out=\"${_out}${_vval}\"\n\t\t\t\tcontinue\n\t\t\tfi\n\t\t\t_op=\"${_src:_DOTFILES_ENV_POS:2}\"\n\t\t\tif [ \"$_op\" = \":-\" ] || [ \"$_op\" = \":+\" ]; then\n\t\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 2))\n\t\t\t\t_dotfiles_env_expand \"$_src\" 1 || return $?\n\t\t\t\t_sub=\"$_DOTFILES_ENV_OUT\"\n\t\t\t\tif [ \"$_op\" = \":-\" ]; then\n\t\t\t\t\tif [ -n \"$_vval\" ]; then\n\t\t\t\t\t\t_out=\"${_out}${_vval}\"\n\t\t\t\t\telse\n\t\t\t\t\t\t_out=\"${_out}${_sub}\"\n\t\t\t\t\tfi\n\t\t\t\telse\n\t\t\t\t\tif [ -n \"$_vval\" ]; then\n\t\t\t\t\t\t_out=\"${_out}${_sub}\"\n\t\t\t\t\tfi\n\t\t\t\tfi\n\t\t\t\tcontinue\n\t\t\tfi\n\t\t\treturn 2\n\t\tfi\n\n\t\t_rest=\"${_src:$((_DOTFILES_ENV_POS + 1))}\"\n\t\tif [[ \"$_rest\" =~ ^([A-Za-z_][A-Za-z0-9_]*) ]]; then\n\t\t\t_var=\"${BASH_REMATCH[1]}\"\n\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 1 + ${#_var}))\n\t\t\t_out=\"${_out}${!_var-}\"\n\t\telse\n\t\t\t_out=\"${_out}\\$\"\n\t\t\t_DOTFILES_ENV_POS=$((_DOTFILES_ENV_POS + 1))\n\t\tfi\n\tdone\n\n\tif [ \"$_stop\" = \"1\" ]; then\n\t\treturn 2\n\tfi\n\t_DOTFILES_ENV_OUT=\"$_out\"\n\treturn 0\n}\n\n_dotfiles_env_load_fallback() {\n\tlocal _env_dir _env_file _line _name _raw _val\n\t_env_dir=\"${XDG_CONFIG_HOME:-$HOME/.config}/environment.d\"\n\t[ -d \"$_env_dir\" ] || return 0\n\n\tfor _env_file in \"$_env_dir\"/*.conf; do\n\t\t[ -f \"$_env_file\" ] || continue\n\t\twhile IFS= read -r _line || [ -n \"$_line\" ]; do\n\t\t\t_line=\"${_line%$'\\r'}\"\n\t\t\t[[ \"$_line\" =~ ^[[:space:]]*($|#) ]] && continue\n\t\t\tcase \"$_line\" in\n\t\t\t\t*=*) ;;\n\t\t\t\t*)\n\t\t\t\t\tif [[ $- == *i* ]]; then\n\t\t\t\t\t\tprintf 'env-load: invalid line in %s\\n' \"$_env_file\" >&2\n\t\t\t\t\tfi\n\t\t\t\t\tcontinue\n\t\t\t\t\t;;\n\t\t\tesac\n\t\t\t_name=\"${_line%%=*}\"\n\t\t\t_raw=\"${_line#*=}\"\n\t\t\tif [[ ! \"$_name\" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then\n\t\t\t\tif [[ $- == *i* ]]; then\n\t\t\t\t\tprintf 'env-load: invalid variable name in %s\\n' \"$_env_file\" >&2\n\t\t\t\tfi\n\t\t\t\tcontinue\n\t\t\tfi\n\t\t\t# shellcheck disable=SC2016\n\t\t\tcase \"$_raw\" in\n\t\t\t\t*'$('*|*'`'*|*'${('*|*';'*|*\"\\\\\"*|*'\"'*|*'%h'*|*'%u'*)\n\t\t\t\t\tif [[ $- == *i* ]]; then\n\t\t\t\t\t\tprintf 'env-load: skipped unsafe assignment %s in %s\\n' \"$_name\" \"$_env_file\" >&2\n\t\t\t\t\tfi\n\t\t\t\t\tcontinue\n\t\t\t\t\t;;\n\t\t\tesac\n\t\t\t_DOTFILES_ENV_POS=0\n\t\t\t_DOTFILES_ENV_OUT=\"\"\n\t\t\tif _dotfiles_env_expand \"$_raw\" 0; then\n\t\t\t\t_val=\"$_DOTFILES_ENV_OUT\"\n\t\t\t\texport \"${_name}=${_val}\"\n\t\t\telif [[ $- == *i* ]]; then\n\t\t\t\tprintf 'env-load: skipped unsupported expansion %s in %s\\n' \"$_name\" \"$_env_file\" >&2\n\t\t\tfi\n\t\tdone < \"$_env_file\"\n\tdone\n\tunset _DOTFILES_ENV_POS _DOTFILES_ENV_OUT\n}\n\nif [ -z \"${PASSAGE_AGE:-}\" ] || [ -z \"${APP2UNIT_SLICES:-}\" ]; then\n\t_dotfiles_env_load_fallback\nfi\n\n_dotfiles_path_prepend\nunset -f _dotfiles_path_prepend _dotfiles_env_expand _dotfiles_env_load_fallback\n",
+      "id": "bash-profile",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".bash_profile"
+    },
+    {
+      "contents": "# shellcheck shell=bash\n# ~/.bashrc\n\n_dotfiles_path_prepend() {\n\tlocal _xdg_data _gobin _entry _prefix=\"\"\n\t_xdg_data=\"${XDG_DATA_HOME:-$HOME/.local/share}\"\n\t_gobin=\"${GOBIN:-${_xdg_data}/go/bin}\"\n\tGOBIN=\"$_gobin\"\n\texport GOBIN\n\n\tfor _entry in \\\n\t\t\"${XDG_DATA_BIN:-$HOME/.local/bin}\" \\\n\t\t\"${TOOL_PATH_HOME:-${_xdg_data}/path}\" \\\n\t\t\"${CARGO_HOME:-${_xdg_data}/cargo}/bin\" \\\n\t\t\"$_gobin\" \\\n\t\t\"${BUN_INSTALL:-$HOME/.cache/.bun}/bin\" \\\n\t\t\"${npm_config_prefix:-${_xdg_data}/npm}/bin\" \\\n\t\t\"${CODEX_BIN:-${_xdg_data}/codex/bin}\"; do\n\t\t[ -n \"$_entry\" ] || continue\n\t\tcase \":${_prefix}:\" in\n\t\t\t*\":${_entry}:\"*) continue ;;\n\t\tesac\n\t\tcase \":${PATH-}:\" in\n\t\t\t*\":${_entry}:\"*) continue ;;\n\t\tesac\n\t\t_prefix=\"${_prefix:+${_prefix}:}${_entry}\"\n\tdone\n\n\tif [ -n \"$_prefix\" ]; then\n\t\tPATH=\"${_prefix}${PATH:+:${PATH}}\"\n\tfi\n\texport PATH\n}\n\n_dotfiles_path_prepend\nunset -f _dotfiles_path_prepend\n\n[ -z \"${PS1:-}\" ] && return\n\nalias ls='ls --color=auto'\nalias grep='grep --color=auto'\nPS1='[\\u@\\h \\W]\\$ '\n",
+      "id": "bashrc",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".bashrc"
+    },
+    {
+      "contents": "[Desktop Entry]\nType=Application\nName=iwgtk-indicator\nHidden=true\n",
+      "id": "session-autostart-iwgtk-hidden",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/autostart/iwgtk-indicator.desktop"
+    },
+    {
+      "contents": "APP2UNIT_SLICES=a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice\n",
+      "id": "session-envd-slices",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/environment.d/10_session_slices.conf"
+    },
+    {
+      "contents": "PASSAGE_AGE=${PASSAGE_AGE:-/usr/bin/rage}\nPASSAGE_DIR=${PASSAGE_DIR:-${HOME}/.passage/store}\nPASSAGE_IDENTITIES_FILE=${PASSAGE_IDENTITIES_FILE:-${HOME}/.passage/identities}\nPASSAGE_EXTENSIONS_DIR=${PASSAGE_EXTENSIONS_DIR:-${HOME}/.passage/extensions}\nPASSWORD_STORE_CLIP_TIME=${PASSWORD_STORE_CLIP_TIME:-15}\n",
+      "id": "envd-passage",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "passage",
+      "relPath": ".config/environment.d/20_passage.conf"
+    },
+    {
+      "contents": "PINENTRY_PROGRAM=${PINENTRY_PROGRAM:-${HOME}/.local/bin/pinentry-bemenu-wrap}\nBEMENU_OPTS=${BEMENU_OPTS:--n -x indicator -H 32 --fn 'monospace 11' --tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 --nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 --cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 --sb #343a52 --sf #c0caf5}\n",
+      "id": "envd-pinentry",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "passage",
+      "relPath": ".config/environment.d/pinentry.conf"
+    },
+    {
+      "contents": "# ~/.config/fish/conf.d/00-env.fish\n# Pure-Fish environment resolver without dynamic code execution.\n\nfunction __dotfiles_env_hotpath\n\tset -l xdg_state \"$HOME/.local/state\"\n\tif set -q XDG_STATE_HOME; and test -n \"$XDG_STATE_HOME\"\n\t\tset xdg_state \"$XDG_STATE_HOME\"\n\tend\n\tset -l expected_root \"$xdg_state/dotfiles/env\"\n\tset -q DOTFILES_ENV_SBOM_ROOT; and test \"$DOTFILES_ENV_SBOM_ROOT\" = \"$expected_root\"\nend\n\nfunction __dotfiles_env_var_value --argument-names var_name\n\tif set -q $var_name\n\t\tstring join -- : $$var_name\n\telse\n\t\tprintf '%s' \"\"\n\tend\nend\n\nfunction __dotfiles_env_expand_expr --argument-names src stop_at_brace\n\tset -l len (string length -- \"$src\")\n\tset -l out \"\"\n\n\twhile test $__dotfiles_env_pos -le $len\n\t\tset -l rest (string sub -s $__dotfiles_env_pos -- \"$src\")\n\t\tset -l ch (string sub -l 1 -- \"$rest\")\n\n\t\tif test \"$stop_at_brace\" = 1; and test \"$ch\" = \"}\"\n\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 1)\n\t\t\tset -g __dotfiles_env_val \"$out\"\n\t\t\treturn 0\n\t\tend\n\n\t\tif test \"$ch\" = '$'\n\t\t\tset -l next (string sub -s 2 -l 1 -- \"$rest\")\n\t\t\tif test \"$next\" = \"{\"\n\t\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 2)\n\t\t\t\tset -l expr_rest (string sub -s $__dotfiles_env_pos -- \"$src\")\n\t\t\t\tset -l var_match (string match -r '^[A-Za-z_][A-Za-z0-9_]*' -- \"$expr_rest\")\n\t\t\t\tif test -z \"$var_match\"\n\t\t\t\t\treturn 2\n\t\t\t\tend\n\t\t\t\tset -l var_name $var_match[1]\n\t\t\t\tset -l var_len (string length -- \"$var_name\")\n\t\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + $var_len)\n\t\t\t\tset -l vval (__dotfiles_env_var_value \"$var_name\")\n\n\t\t\t\tset -l op1 (string sub -s $__dotfiles_env_pos -l 1 -- \"$src\")\n\t\t\t\tif test \"$op1\" = \"}\"\n\t\t\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 1)\n\t\t\t\t\tset out \"$out$vval\"\n\t\t\t\t\tcontinue\n\t\t\t\tend\n\n\t\t\t\tset -l op2 (string sub -s $__dotfiles_env_pos -l 2 -- \"$src\")\n\t\t\t\tif test \"$op2\" = \":-\"; or test \"$op2\" = \":+\"\n\t\t\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 2)\n\t\t\t\t\t__dotfiles_env_expand_expr \"$src\" 1; or return $status\n\t\t\t\t\tset -l sub \"$__dotfiles_env_val\"\n\t\t\t\t\tif test \"$op2\" = \":-\"\n\t\t\t\t\t\tif test -n \"$vval\"\n\t\t\t\t\t\t\tset out \"$out$vval\"\n\t\t\t\t\t\telse\n\t\t\t\t\t\t\tset out \"$out$sub\"\n\t\t\t\t\t\tend\n\t\t\t\t\telse\n\t\t\t\t\t\tif test -n \"$vval\"\n\t\t\t\t\t\t\tset out \"$out$sub\"\n\t\t\t\t\t\tend\n\t\t\t\t\tend\n\t\t\t\t\tcontinue\n\t\t\t\tend\n\t\t\t\treturn 2\n\t\t\tend\n\n\t\t\tset -l bare_rest (string sub -s 2 -- \"$rest\")\n\t\t\tset -l bare_match (string match -r '^[A-Za-z_][A-Za-z0-9_]*' -- \"$bare_rest\")\n\t\t\tif test -n \"$bare_match\"\n\t\t\t\tset -l var_name $bare_match[1]\n\t\t\t\tset -l var_len (string length -- \"$var_name\")\n\t\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 1 + $var_len)\n\t\t\t\tset -l vval (__dotfiles_env_var_value \"$var_name\")\n\t\t\t\tset out \"$out$vval\"\n\t\t\telse\n\t\t\t\tset out \"$out\"'$'\n\t\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 1)\n\t\t\tend\n\t\t\tcontinue\n\t\tend\n\n\t\tset -l chunk\n\t\tif test \"$stop_at_brace\" = 1\n\t\t\tset chunk (string match -r '^[^$}]+' -- \"$rest\")\n\t\telse\n\t\t\tset chunk (string match -r '^[^$]+' -- \"$rest\")\n\t\tend\n\t\tif test -n \"$chunk\"\n\t\t\tset out \"$out$chunk[1]\"\n\t\t\tset -l chunk_len (string length -- \"$chunk[1]\")\n\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + $chunk_len)\n\t\telse\n\t\t\tset out \"$out$ch\"\n\t\t\tset -g __dotfiles_env_pos (math $__dotfiles_env_pos + 1)\n\t\tend\n\tend\n\n\tif test \"$stop_at_brace\" = 1\n\t\treturn 2\n\tend\n\tset -g __dotfiles_env_val \"$out\"\n\treturn 0\nend\n\nfunction __dotfiles_env_parse\n\tset -l xdg_config \"$HOME/.config\"\n\tif set -q XDG_CONFIG_HOME; and test -n \"$XDG_CONFIG_HOME\"\n\t\tset xdg_config \"$XDG_CONFIG_HOME\"\n\tend\n\tset -l env_dir \"$xdg_config/environment.d\"\n\ttest -d \"$env_dir\"; or return 1\n\n\tset -l env_files (path filter -f -- \"$env_dir\"/*.conf)\n\tif test (count $env_files) -eq 0\n\t\treturn 1\n\tend\n\tset env_files (path sort -- $env_files)\n\n\tfor env_file in $env_files\n\t\tset -l line \"\"\n\t\twhile read -l -L line; or test -n \"$line\"\n\t\t\tset line (string replace -r '\\r$' '' -- \"$line\")\n\t\t\tif string match -qr '^[[:space:]]*($|#)' -- \"$line\"\n\t\t\t\tset line \"\"\n\t\t\t\tcontinue\n\t\t\tend\n\n\t\t\tif not string match -q '*=*' -- \"$line\"\n\t\t\t\techo \"env_parse: invalid line in $env_file: $line\" >&2\n\t\t\t\treturn 2\n\t\t\tend\n\n\t\t\tset -l name (string replace -r '=.*$' '' -- \"$line\")\n\t\t\tset -l raw (string replace -r '^[^=]*=' '' -- \"$line\")\n\n\t\t\tif not string match -qr '^[A-Za-z_][A-Za-z0-9_]*$' -- \"$name\"\n\t\t\t\techo \"env_parse: invalid variable name in $env_file: $name\" >&2\n\t\t\t\treturn 2\n\t\t\tend\n\n\t\t\tif string match -q '*$(*' -- \"$raw\"\n\t\t\t\tor string match -q '*`*' -- \"$raw\"\n\t\t\t\tor string match -q '*${(*' -- \"$raw\"\n\t\t\t\tor string match -q '*;*' -- \"$raw\"\n\t\t\t\tor string match -qr '\\\\\\\\' -- \"$raw\"\n\t\t\t\tor string match -q '*\"*' -- \"$raw\"\n\t\t\t\tor string match -q '*%h*' -- \"$raw\"\n\t\t\t\tor string match -q '*%u*' -- \"$raw\"\n\t\t\t\techo \"env_parse: unsupported syntax for $name in $env_file\" >&2\n\t\t\t\treturn 2\n\t\t\tend\n\n\t\t\tset -g __dotfiles_env_pos 1\n\t\t\tset -g __dotfiles_env_val \"\"\n\t\t\tif not __dotfiles_env_expand_expr \"$raw\" 0\n\t\t\t\tset -e __dotfiles_env_pos __dotfiles_env_val\n\t\t\t\techo \"env_parse: unsupported expansion for $name in $env_file\" >&2\n\t\t\t\treturn 2\n\t\t\tend\n\t\t\tset -l value \"$__dotfiles_env_val\"\n\t\t\tset -e __dotfiles_env_pos __dotfiles_env_val\n\n\t\t\tif test \"$name\" = PATH\n\t\t\t\tset -gx PATH (string split -- : \"$value\")\n\t\t\telse\n\t\t\t\tset -gx -- \"$name\" \"$value\"\n\t\t\tend\n\n\t\t\tif not contains -- \"$name\" $__dotfiles_env_import_vars\n\t\t\t\tset -ga __dotfiles_env_import_vars \"$name\"\n\t\t\tend\n\t\t\tset line \"\"\n\t\tend <\"$env_file\"\n\tend\n\n\treturn 0\nend\n\nfunction __dotfiles_env_path\n\tset -l xdg_data \"$HOME/.local/share\"\n\tif set -q XDG_DATA_HOME; and test -n \"$XDG_DATA_HOME\"\n\t\tset xdg_data \"$XDG_DATA_HOME\"\n\tend\n\n\tset -l gobin \"$xdg_data/go/bin\"\n\tif set -q GOBIN; and test -n \"$GOBIN\"\n\t\tset gobin \"$GOBIN\"\n\tend\n\tset -gx GOBIN \"$gobin\"\n\n\tset -l xdg_bin \"$HOME/.local/bin\"\n\tif set -q XDG_DATA_BIN; and test -n \"$XDG_DATA_BIN\"\n\t\tset xdg_bin \"$XDG_DATA_BIN\"\n\tend\n\tset -l tool_path \"$xdg_data/path\"\n\tif set -q TOOL_PATH_HOME; and test -n \"$TOOL_PATH_HOME\"\n\t\tset tool_path \"$TOOL_PATH_HOME\"\n\tend\n\tset -l cargo_home \"$xdg_data/cargo\"\n\tif set -q CARGO_HOME; and test -n \"$CARGO_HOME\"\n\t\tset cargo_home \"$CARGO_HOME\"\n\tend\n\tset -l bun_install \"$HOME/.cache/.bun\"\n\tif set -q BUN_INSTALL; and test -n \"$BUN_INSTALL\"\n\t\tset bun_install \"$BUN_INSTALL\"\n\tend\n\tset -l npm_prefix \"$xdg_data/npm\"\n\tif set -q npm_config_prefix; and test -n \"$npm_config_prefix\"\n\t\tset npm_prefix \"$npm_config_prefix\"\n\tend\n\tset -l codex_bin \"$xdg_data/codex/bin\"\n\tif set -q CODEX_BIN; and test -n \"$CODEX_BIN\"\n\t\tset codex_bin \"$CODEX_BIN\"\n\tend\n\n\tset -l entries \\\n\t\t\"$xdg_bin\" \\\n\t\t\"$tool_path\" \\\n\t\t\"$cargo_home/bin\" \\\n\t\t\"$gobin\" \\\n\t\t\"$bun_install/bin\" \\\n\t\t\"$npm_prefix/bin\" \\\n\t\t\"$codex_bin\"\n\n\tset -l prefix\n\tfor entry in $entries\n\t\ttest -n \"$entry\"; or continue\n\t\tif contains -- \"$entry\" $prefix\n\t\t\tcontinue\n\t\tend\n\t\tif contains -- \"$entry\" $PATH\n\t\t\tcontinue\n\t\tend\n\t\tset -a prefix \"$entry\"\n\tend\n\n\tif test (count $prefix) -gt 0\n\t\tset -gx PATH $prefix $PATH\n\tend\n\n\tif not contains -- PATH $__dotfiles_env_import_vars\n\t\tset -ga __dotfiles_env_import_vars PATH\n\tend\n\tif not contains -- GOBIN $__dotfiles_env_import_vars\n\t\tset -ga __dotfiles_env_import_vars GOBIN\n\tend\nend\n\nfunction __dotfiles_env_import\n\ttest (count $__dotfiles_env_import_vars) -gt 0; or return 0\n\tcommand -q dbus-update-activation-environment; or return 0\n\tset -q DBUS_SESSION_BUS_ADDRESS; and test -n \"$DBUS_SESSION_BUS_ADDRESS\"; or return 0\n\tdbus-update-activation-environment --systemd $__dotfiles_env_import_vars >/dev/null 2>&1; or true\nend\n\nfunction __dotfiles_env_load\n\tset -g __dotfiles_env_import_vars\n\n\tif __dotfiles_env_hotpath\n\t\t__dotfiles_env_path\n\t\tset -e __dotfiles_env_import_vars\n\t\treturn 0\n\tend\n\n\t__dotfiles_env_parse\n\tset -l rc $status\n\tif test $rc -eq 0\n\t\t__dotfiles_env_path\n\t\t__dotfiles_env_import\n\t\tset -e __dotfiles_env_import_vars\n\t\treturn 0\n\tend\n\n\tset -e __dotfiles_env_import_vars\n\treturn $rc\nend\n\n__dotfiles_env_load\nset -l __dotfiles_env_rc $status\nfunctions -e \\\n\t__dotfiles_env_hotpath \\\n\t__dotfiles_env_var_value \\\n\t__dotfiles_env_expand_expr \\\n\t__dotfiles_env_parse \\\n\t__dotfiles_env_path \\\n\t__dotfiles_env_import \\\n\t__dotfiles_env_load\nif test $__dotfiles_env_rc -ne 0\n\tset -e __dotfiles_env_rc\n\tfalse\nelse\n\tset -e __dotfiles_env_rc\nend\n",
+      "id": "fish-conf-env",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/conf.d/00-env.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/conf.d/10-named-dirs.fish\nstatus is-interactive; or return\n\nset -g dl /tmp\nset -g work \"$HOME/src\"\n\nif set -q DOTS_SOURCE_DIR; and test -n \"$DOTS_SOURCE_DIR\"\n\tset -g dots \"$DOTS_SOURCE_DIR\"\n\tset -g hypr \"$DOTS_SOURCE_DIR/private_dot_config/hypr\"\n\tset -g fish \"$DOTS_SOURCE_DIR/private_dot_config/fish\"\n\tset -g units \"$DOTS_SOURCE_DIR/private_dot_config/systemd/user\"\n\tset -g nvim \"$DOTS_SOURCE_DIR/private_dot_config/nvim\"\n\tset -g lvim \"$DOTS_SOURCE_DIR/private_dot_config/nvim/lua\"\n\tset -g yazi \"$DOTS_SOURCE_DIR/private_dot_config/yazi\"\nend\n",
+      "id": "fish-conf-named-dirs",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/conf.d/10-named-dirs.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/config.fish\nstatus is-interactive; or return\n\nfish_vi_key_bindings\n\nif command -q direnv\n\tdirenv hook fish | source\nend\n\nif command -q zoxide\n\tif not set -q _ZO_DATA_DIR; or test -z \"$_ZO_DATA_DIR\"\n\t\tset -l xdg_state \"$HOME/.local/state\"\n\t\tif set -q XDG_STATE_HOME; and test -n \"$XDG_STATE_HOME\"\n\t\t\tset xdg_state \"$XDG_STATE_HOME\"\n\t\tend\n\t\tset -gx _ZO_DATA_DIR \"$xdg_state/zoxide\"\n\tend\n\tset -gx _ZO_FZF_OPTS \"--height=45% --min-height=15 --layout=reverse --border=rounded --info=inline --prompt=zi\u276f --pointer=\u25b6 --marker=\u2713 --scheme=path\"\n\tzoxide init fish | source\nend\n",
+      "id": "fish-config",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/config.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/functions/br.fish\nfunction br --wraps=broot --description \"Launch broot and apply its output command\"\n\tset -l cmd_file (mktemp); or return 1\n\tif command broot --outcmd \"$cmd_file\" $argv\n\t\tsource \"$cmd_file\"\n\t\tcommand rm -f -- \"$cmd_file\"\n\telse\n\t\tset -l code $status\n\t\tcommand rm -f -- \"$cmd_file\"\n\t\treturn $code\n\tend\nend\n",
+      "id": "fish-fn-br",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/functions/br.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/functions/fish_prompt.fish\nfunction fish_prompt --description \"Minimal prompt with VCS status\"\n\tset -l last_status $status\n\tset -l suffix '\u276f'\n\tif functions -q fish_is_root_user; and fish_is_root_user\n\t\tset suffix '#'\n\tend\n\n\tset_color blue\n\tprintf '%s' (prompt_pwd)\n\tset_color normal\n\n\tset -l vcs (fish_vcs_prompt)\n\tif test -n \"$vcs\"\n\t\tset_color brblack\n\t\tprintf '%s' \"$vcs\"\n\t\tset_color normal\n\tend\n\n\tif test $last_status -ne 0\n\t\tset_color red\n\telse\n\t\tset_color green\n\tend\n\tprintf ' %s ' \"$suffix\"\n\tset_color normal\nend\n",
+      "id": "fish-fn-prompt",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/functions/fish_prompt.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/functions/fish_right_prompt.fish\nfunction fish_right_prompt --description \"Minimal command duration prompt\"\n\tif set -q CMD_DURATION; and test \"$CMD_DURATION\" -ge 1000\n\t\tset -l total_s (math -s0 \"$CMD_DURATION / 1000\")\n\t\tset -l mins (math -s0 \"$total_s / 60\")\n\t\tset -l secs (math -s0 \"$total_s % 60\")\n\t\tset_color brblack\n\t\tif test $mins -gt 0\n\t\t\tprintf '%dm %ds' $mins $secs\n\t\telse\n\t\t\tset -l dur (math -s2 \"$CMD_DURATION / 1000\")\n\t\t\tprintf '%ss' $dur\n\t\tend\n\t\tset_color normal\n\tend\nend\n",
+      "id": "fish-fn-right-prompt",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/functions/fish_right_prompt.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/functions/la.fish\nfunction la --description \"List directory tree with eza\"\n\tset -l level 1\n\tset -l target .\n\tif test (count $argv) -ge 1\n\t\tset level $argv[1]\n\tend\n\tif test (count $argv) -ge 2\n\t\tset target $argv[2]\n\tend\n\n\tif not string match -qr '^[0-9]+$' -- \"$level\"\n\t\techo \"usage: la [depth] [path]\" >&2\n\t\treturn 2\n\tend\n\n\tif command -q eza\n\t\tcommand eza -T -a -L \"$level\" --group-directories-first --icons=auto -- \"$target\"\n\telse\n\t\techo \"la: eza not found\" >&2\n\t\treturn 127\n\tend\nend\n",
+      "id": "fish-fn-la",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/functions/la.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/functions/up.fish\nfunction up --description \"Move up N parent directories\"\n\tset -l n 1\n\tif test (count $argv) -ge 1\n\t\tset n $argv[1]\n\tend\n\n\tif not string match -qr '^[0-9]+$' -- \"$n\"\n\t\techo \"usage: up [levels]\" >&2\n\t\treturn 2\n\tend\n\n\tset -l dest .\n\tfor _i in (seq 1 $n)\n\t\tset dest \"../$dest\"\n\tend\n\n\tbuiltin cd -- \"$dest\"\nend\n",
+      "id": "fish-fn-up",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/functions/up.fish"
+    },
+    {
+      "contents": "# ~/.config/fish/functions/y.fish\nfunction y --description \"Run yazi and cd to its last directory\"\n\tset -l tmp (mktemp -t \"yazi-cwd.XXXXXX\"); or return 1\n\tcommand yazi $argv --cwd-file=\"$tmp\"\n\tset -l code $status\n\tif test -f \"$tmp\"\n\t\tset -l cwd (command cat -- \"$tmp\" | string collect)\n\t\tset cwd (string replace -r '\\n$' '' -- \"$cwd\")\n\t\tif test -n \"$cwd\"; and test \"$cwd\" != \"$PWD\"; and test -d \"$cwd\"\n\t\t\tbuiltin cd -- \"$cwd\"\n\t\tend\n\tend\n\tcommand rm -f -- \"$tmp\"\n\treturn $code\nend\n",
+      "id": "fish-fn-y",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/functions/y.fish"
+    },
+    {
+      "contents": "# ~/.config/fuzzel/fuzzel.ini\n\n[main]\n# Identity / layer-shell behavior.\nnamespace=launcher\nlayer=overlay\nkeyboard-focus=exclusive\nexit-on-keyboard-focus-loss=yes\n\n# Typography.\nfont=monospace:size=11\ndpi-aware=auto\nuse-bold=yes\nline-height=18\n\n# Prompt.\nprompt=\"> \"\nplaceholder=Launch...\nhide-before-typing=no\nmatch-counter=yes\n\n# Icons.\nicons-enabled=yes\n# icon-theme=Papirus-Dark\nimage-size-ratio=1\n\n# App matching.\n# Keep app-only. Do not include PATH executables.\nlist-executables-in-path=no\n\n# Match desktop metadata, not arbitrary shell commands.\nfields=filename,name,generic,categories,keywords\nmatch-mode=fzf\nsort-result=yes\n\n# Desktop-file actions: \u201cnew window\u201d, \u201cprivate window\u201d, etc.\nshow-actions=yes\n\n# Performance tuning.\ndelayed-filter-ms=150\ndelayed-filter-limit=10000\nmatch-workers=0\nrender-workers=0\n\n# Critical app2unit boundary.\nlaunch-prefix=app2unit -s a --\n\n# Literal terminal command. No $TERMINAL expansion.\nterminal=/usr/bin/wezterm start -- {cmd}\n\n# Geometry.\nanchor=center\nlines=15\nwidth=38\ntabs=4\nhorizontal-pad=36\nvertical-pad=10\ninner-pad=4\n\n[border]\nwidth=1\nradius=10\nselection-radius=6\n\n[key-bindings]\n# Hard app-launcher boundary: never execute raw typed input.\nexecute-input=none\n\n# Vim-ish movement.\nprev=Up Control+p Control+k\nnext=Down Control+n Control+j\nfirst=Control+g\nlast=Control+Shift+g\n\n# Editing.\ndelete-line-backward=Control+u\ndelete-line-forward=Control+Shift+k\ndelete-prev-word=Control+w Control+BackSpace\nclipboard-paste=Control+v\n\n# Cache hygiene: remove bad/stale selected entry from frecency cache.\nexpunge=Shift+Delete\n\n# Normal execute/cancel.\nexecute=Return KP_Enter\ncancel=Escape Control+c Control+bracketleft\n",
+      "id": "session-fuzzel-ini",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/fuzzel/fuzzel.ini"
+    },
+    {
+      "contents": "if [[ -z \"${SSH_CONNECTION:-}\" && -z \"${SSH_TTY:-}\" && -n \"${WAYLAND_DISPLAY:-}\" && -x \"${HOME}/.local/bin/pinentry-bemenu-wrap\" ]]; then\n  export BEMENU_OPTS=\"${BEMENU_OPTS:--n -x indicator -H 32 --fn 'monospace 11' --tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 --nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 --cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 --sb #343a52 --sf #c0caf5}\"\n  exec \"${HOME}/.local/bin/pinentry-bemenu-wrap\" \"$@\"\nfi\nexec /usr/bin/pinentry-curses \"$@\"\n",
+      "id": "pinentry-preexec",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "passage",
+      "relPath": ".config/pinentry/preexec"
+    },
+    {
+      "contents": "[Slice]\nMemoryAccounting=yes\nMemoryHigh=5120M\n",
+      "id": "session-app-slice-memory",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/systemd/user/app-graphical.slice.d/50-memory.conf"
+    },
+    {
+      "contents": "[Slice]\nMemoryAccounting=yes\nMemoryHigh=1024M\nMemoryMax=1536M\n",
+      "id": "session-background-slice-memory",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/systemd/user/background-graphical.slice.d/50-memory.conf"
+    },
+    {
+      "id": "session-mask-wayland-wm-app-daemon",
+      "kind": "symlink",
+      "linkTarget": "/dev/null",
+      "owner": "session",
+      "relPath": ".config/systemd/user/wayland-wm-app-daemon.service"
+    },
+    {
+      "contents": "return {\n\tforeground = \"#a9b1d6\",\n\tbackground = \"#24283b\",\n\tcursor_bg = \"#a9b1d6\",\n\tcursor_fg = \"#24283b\",\n\tcursor_border = \"#a9b1d6\",\n\tselection_bg = \"#343a52\",\n\tselection_fg = \"#a9b1d6\",\n\tansi = {\n\t\t\"#24283b\",\n\t\t\"#c0caf5\",\n\t\t\"#9ece6a\",\n\t\t\"#0db9d7\",\n\t\t\"#2ac3de\",\n\t\t\"#bb9af7\",\n\t\t\"#b4f9f8\",\n\t\t\"#a9b1d6\",\n\t},\n\tbrights = {\n\t\t\"#444b6a\",\n\t\t\"#c0caf5\",\n\t\t\"#9ece6a\",\n\t\t\"#0db9d7\",\n\t\t\"#2ac3de\",\n\t\t\"#bb9af7\",\n\t\t\"#b4f9f8\",\n\t\t\"#d5d6db\",\n\t},\n}\n",
+      "id": "wezterm-colors-tinty",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/colors/tinty.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\")\nlocal act = wezterm.action\n\nlocal M = {}\n\nlocal direction_keys = {\n\th = \"Left\",\n\tj = \"Down\",\n\tk = \"Up\",\n\tl = \"Right\",\n}\n\nlocal function resize_by_percentage(direction, percentage)\n\treturn wezterm.action_callback(function(window, pane)\n\t\tlocal dimensions = pane:get_dimensions()\n\t\tlocal horizontal = direction == \"Left\" or direction == \"Right\"\n\t\tlocal dimension = horizontal and dimensions.cols or dimensions.viewport_rows\n\t\tlocal cells = math.max(1, math.floor(dimension * percentage / 100 + 0.5))\n\n\t\twindow:perform_action(act.AdjustPaneSize({ direction, cells }), pane)\n\tend)\nend\n\nlocal function resize_key_table(direction)\n\tlocal keys = {}\n\n\tfor digit = 1, 9 do\n\t\ttable.insert(keys, {\n\t\t\tkey = tostring(digit),\n\t\t\taction = resize_by_percentage(direction, digit * 10),\n\t\t})\n\tend\n\n\treturn keys\nend\n\nlocal function shorten_home(path)\n\tlocal home = wezterm.home_dir\n\tif home and home ~= \"\" then\n\t\tif path == home then\n\t\t\treturn \"~\"\n\t\tend\n\t\tif path:sub(1, #home + 1) == home .. \"/\" then\n\t\t\treturn \"~\" .. path:sub(#home + 1)\n\t\tend\n\tend\n\treturn path\nend\n\nlocal function pane_cwd(mux_pane)\n\tlocal cwd = mux_pane:get_current_working_dir()\n\tif not cwd then\n\t\treturn \"\"\n\tend\n\tlocal path = \"\"\n\tif type(cwd) == \"string\" then\n\t\tpath = cwd:gsub(\"^file://[^/]*\", \"\")\n\telseif cwd.file_path then\n\t\tpath = cwd.file_path\n\tend\n\treturn shorten_home(path)\nend\n\nlocal function pane_choice_label(win_id, tab_idx, mux_pane, is_active)\n\tlocal proc = mux_pane:get_foreground_process_name() or \"\"\n\tproc = proc:match(\"([^/]+)$\") or proc\n\tlocal title = mux_pane:get_title() or \"\"\n\tlocal summary = title\n\tif summary ~= \"\" and proc ~= \"\" and summary ~= proc then\n\t\tsummary = summary .. \" (\" .. proc .. \")\"\n\telseif summary == \"\" then\n\t\tsummary = proc ~= \"\" and proc or \"shell\"\n\tend\n\n\tlocal cwd = pane_cwd(mux_pane)\n\tlocal marker = is_active and \"*\" or \" \"\n\tlocal suffix = cwd ~= \"\" and (\"  \" .. cwd) or \"\"\n\treturn string.format(\n\t\t\"%s [w%d t%d p%d] %s%s\",\n\t\tmarker,\n\t\twin_id,\n\t\ttab_idx,\n\t\tmux_pane:pane_id(),\n\t\tsummary,\n\t\tsuffix\n\t)\nend\n\nlocal function fuzzy_select_pane()\n\treturn wezterm.action_callback(function(window, pane)\n\t\tlocal current_win_id = window:window_id()\n\t\tlocal current_pane_id = pane:pane_id()\n\t\tlocal choices = {}\n\t\tlocal targets = {}\n\n\t\tfor _, mux_win in ipairs(wezterm.mux.all_windows()) do\n\t\t\tlocal win_id = mux_win:window_id()\n\t\t\tfor tab_idx, mux_tab in ipairs(mux_win:tabs()) do\n\t\t\t\tfor _, mux_pane in ipairs(mux_tab:panes()) do\n\t\t\t\t\tlocal pid = mux_pane:pane_id()\n\t\t\t\t\tlocal id = tostring(pid)\n\t\t\t\t\ttable.insert(choices, {\n\t\t\t\t\t\tid = id,\n\t\t\t\t\t\tlabel = pane_choice_label(win_id, tab_idx, mux_pane, pid == current_pane_id),\n\t\t\t\t\t})\n\t\t\t\t\ttargets[id] = {\n\t\t\t\t\t\twindow = mux_win,\n\t\t\t\t\t\ttab = mux_tab,\n\t\t\t\t\t\tpane = mux_pane,\n\t\t\t\t\t}\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\n\t\twindow:perform_action(\n\t\t\tact.InputSelector({\n\t\t\t\ttitle = \"Select pane\",\n\t\t\t\tfuzzy = true,\n\t\t\t\tchoices = choices,\n\t\t\t\taction = wezterm.action_callback(function(_inner_window, _inner_pane, id, _label)\n\t\t\t\t\tif not id then\n\t\t\t\t\t\treturn\n\t\t\t\t\tend\n\t\t\t\t\tlocal target = targets[id]\n\t\t\t\t\tif not target then\n\t\t\t\t\t\treturn\n\t\t\t\t\tend\n\t\t\t\t\ttarget.tab:activate()\n\t\t\t\t\ttarget.pane:activate()\n\t\t\t\t\tif target.window:window_id() ~= current_win_id then\n\t\t\t\t\t\tlocal gui_win = target.window:gui_window()\n\t\t\t\t\t\tif gui_win then\n\t\t\t\t\t\t\tgui_win:focus()\n\t\t\t\t\t\tend\n\t\t\t\t\tend\n\t\t\t\tend),\n\t\t\t}),\n\t\t\tpane\n\t\t)\n\tend)\nend\n\nfunction M.apply_to_config(config)\n\tconfig.keys = config.keys or {}\n\tconfig.key_tables = config.key_tables or {}\n\n\twezterm.on(\"format-window-title\", function(tab, pane, tabs, panes, _config)\n\t\tlocal title = tab.tab_title\n\t\tif not title or #title == 0 then\n\t\t\ttitle = pane.title\n\t\tend\n\t\tif not title or #title == 0 then\n\t\t\ttitle = \"wezterm\"\n\t\tend\n\t\tlocal count_flag = (#tabs == 1 and #panes == 1) and \"1\" or \"n\"\n\t\treturn string.format(\"%s [wez:%d:%d:%s]\", title, tab.window_id, pane.pane_id, count_flag)\n\tend)\n\n\ttable.insert(config.keys, {\n\t\tkey = \"s\",\n\t\tmods = \"CTRL|SHIFT\",\n\t\taction = act.SplitPane({ direction = \"Right\" }),\n\t})\n\ttable.insert(config.keys, {\n\t\tkey = \"d\",\n\t\tmods = \"CTRL|SHIFT\",\n\t\taction = act.SplitPane({ direction = \"Down\" }),\n\t})\n\ttable.insert(config.keys, {\n\t\tkey = \"z\",\n\t\tmods = \"CTRL|SHIFT\",\n\t\taction = act.TogglePaneZoomState,\n\t})\n\ttable.insert(config.keys, {\n\t\tkey = \"w\",\n\t\tmods = \"CTRL|SHIFT\",\n\t\taction = act.CloseCurrentPane({ confirm = true }),\n\t})\n\ttable.insert(config.keys, {\n\t\tkey = \"o\",\n\t\tmods = \"CTRL|SHIFT\",\n\t\taction = act.PaneSelect({\n\t\t\tmode = \"Activate\",\n\t\t\tshow_pane_ids = true,\n\t\t}),\n\t})\n\ttable.insert(config.keys, {\n\t\tkey = \"o\",\n\t\tmods = \"ALT\",\n\t\taction = fuzzy_select_pane(),\n\t})\n\ttable.insert(config.keys, {\n\t\tkey = \" \",\n\t\tmods = \"ALT\",\n\t\taction = wezterm.action_callback(function(_window, pane)\n\t\t\twezterm.background_child_process({\n\t\t\t\twezterm.home_dir .. \"/.local/bin/fuzzel-pane\",\n\t\t\t\t\"--pane-id\",\n\t\t\t\ttostring(pane:pane_id()),\n\t\t\t})\n\t\tend),\n\t})\n\n\tfor key, direction in pairs(direction_keys) do\n\t\tlocal table_name = \"resize_pane_\" .. direction:lower()\n\t\tconfig.key_tables[table_name] = resize_key_table(direction)\n\n\t\ttable.insert(config.keys, {\n\t\t\tkey = key,\n\t\t\tmods = \"CTRL|SHIFT\",\n\t\t\taction = act.ActivatePaneDirection(direction),\n\t\t})\n\t\ttable.insert(config.keys, {\n\t\t\tkey = key,\n\t\t\tmods = \"CTRL|SHIFT|ALT\",\n\t\t\taction = act.ActivateKeyTable({\n\t\t\t\tname = table_name,\n\t\t\t\tone_shot = true,\n\t\t\t\ttimeout_milliseconds = 2000,\n\t\t\t\tuntil_unknown = true,\n\t\t\t}),\n\t\t})\n\tend\nend\n\nreturn M\n",
+      "id": "wezterm-module-panes",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/panes.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\")\n\nlocal function config_home()\n\treturn os.getenv(\"XDG_CONFIG_HOME\") or wezterm.home_dir .. \"/.config\"\nend\n\nlocal function trim(value)\n\treturn value:match(\"^%s*(.-)%s*$\")\nend\n\nlocal function expand_home(path)\n\tif path == \"~\" then\n\t\treturn wezterm.home_dir\n\tend\n\n\tif path:sub(1, 2) == \"~/\" then\n\t\treturn wezterm.home_dir .. path:sub(2)\n\tend\n\n\tif path:sub(1, 1) == \"/\" then\n\t\treturn path\n\tend\n\n\terror(\"Invalid project seed path: \" .. path .. \"; expected ~, ~/..., or an absolute path\")\nend\n\nlocal function normalize_path(path)\n\tif path ~= \"/\" then\n\t\tpath = path:gsub(\"/+$\", \"\")\n\tend\n\n\treturn path\nend\n\nlocal function basename(path)\n\treturn path:match(\"([^/]+)$\")\nend\n\nlocal function seed_paths()\n\tlocal seed_path = config_home() .. \"/projects.seed\"\n\tlocal file, err = io.open(seed_path, \"r\")\n\n\tif not file then\n\t\terror(\"Unable to read project seed \" .. seed_path .. \": \" .. tostring(err))\n\tend\n\n\tlocal paths = {}\n\n\tfor line in file:lines() do\n\t\tlocal path = trim(line)\n\n\t\tif path ~= \"\" and path:sub(1, 1) ~= \"#\" then\n\t\t\ttable.insert(paths, normalize_path(expand_home(path)))\n\t\tend\n\tend\n\n\tfile:close()\n\n\treturn paths\nend\n\nlocal function session_for_path(path)\n\tlocal is_home = path == wezterm.home_dir\n\tlocal id = is_home and \"home\" or basename(path)\n\n\tif not id or id == \"\" then\n\t\terror(\"Invalid project seed path: \" .. path)\n\tend\n\n\treturn {\n\t\tid = id,\n\t\tlabel = is_home and \"~\" or id,\n\t\tkind = \"project\",\n\t\troot = path,\n\t\tworkspace = is_home and wezterm.home_dir or id,\n\t\tcwd = path,\n\t\teditor = \"nvim\",\n\t\tenv = {\n\t\t\tTERM_PROJECT_ID = id,\n\t\t\tTERM_PROJECT_ROOT = path,\n\t\t\tTERM_PROJECT_CWD = path,\n\t\t\tTERM_EDITOR = \"nvim\",\n\t\t},\n\t}\nend\n\nlocal function load()\n\tlocal model = {\n\t\tversion = \"workspace.projects.v3\",\n\t\tsessions = {},\n\t\tsessions_by_workspace = {},\n\t\torder = {},\n\t}\n\tlocal roots = {}\n\n\tfor _, path in ipairs(seed_paths()) do\n\t\tlocal session = session_for_path(path)\n\n\t\tif roots[path] then\n\t\t\terror(\"Duplicate project seed path: \" .. path)\n\t\tend\n\n\t\tif model.sessions[session.id] then\n\t\t\terror(\"Duplicate project seed id: \" .. session.id)\n\t\tend\n\n\t\tif model.sessions_by_workspace[session.workspace] then\n\t\t\terror(\"Duplicate project seed workspace: \" .. session.workspace)\n\t\tend\n\n\t\troots[path] = true\n\t\tmodel.sessions[session.id] = session\n\t\tmodel.sessions_by_workspace[session.workspace] = session\n\t\ttable.insert(model.order, session.id)\n\tend\n\n\treturn model\nend\n\nreturn { load = load }\n",
+      "id": "wezterm-module-projects-registry",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/projects/registry.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\")\nlocal act = wezterm.action\n\nlocal M = {}\n\nlocal workspace = \"python-learning\"\nlocal root = wezterm.home_dir .. \"/src/python\"\n\nlocal function workspace_exists()\n\tfor _, name in ipairs(wezterm.mux.get_workspace_names()) do\n\t\tif name == workspace then\n\t\t\treturn true\n\t\tend\n\tend\n\n\treturn false\nend\n\nlocal function environment()\n\treturn {\n\t\tEDITOR = \"helix\",\n\t\tVISUAL = \"helix\",\n\t\tTERM_EDITOR = \"helix\",\n\t\tTERM_PROJECT_ID = \"python\",\n\t\tTERM_PROJECT_ROOT = root,\n\t\tTERM_PROJECT_CWD = root,\n\t}\nend\n\nlocal function open_workspace()\n\treturn wezterm.action_callback(function(window, pane)\n\t\tif workspace_exists() then\n\t\t\twindow:perform_action(act.SwitchToWorkspace({ name = workspace }), pane)\n\t\t\treturn\n\t\tend\n\n\t\twindow:perform_action(\n\t\t\tact.SwitchToWorkspace({\n\t\t\t\tname = workspace,\n\t\t\t\tspawn = {\n\t\t\t\t\tcwd = root,\n\t\t\t\t\tset_environment_variables = environment(),\n\t\t\t\t},\n\t\t\t}),\n\t\t\tpane\n\t\t)\n\n\t\tlocal terminal = window:active_pane()\n\t\twindow:perform_action(\n\t\t\tact.SplitPane({\n\t\t\t\tdirection = \"Left\",\n\t\t\t\tsize = { Percent = 50 },\n\t\t\t\tcommand = {\n\t\t\t\t\targs = { \"helix\", \".\" },\n\t\t\t\t\tcwd = root,\n\t\t\t\t\tset_environment_variables = environment(),\n\t\t\t\t},\n\t\t\t}),\n\t\t\tterminal\n\t\t)\n\tend)\nend\n\nfunction M.apply_to_config(config)\n\tconfig.keys = config.keys or {}\n\n\ttable.insert(config.keys, {\n\t\tkey = \"p\",\n\t\tmods = \"ALT\",\n\t\taction = open_workspace(),\n\t})\n\n\twezterm.on(\"augment-command-palette\", function()\n\t\treturn {\n\t\t\t{\n\t\t\t\tbrief = \"Open Python learning workspace\",\n\t\t\t\tdoc = \"Open Helix and a terminal in ~/src/python\",\n\t\t\t\taction = open_workspace(),\n\t\t\t},\n\t\t}\n\tend)\nend\n\nreturn M\n",
+      "id": "wezterm-module-python-learning",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/python_learning.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\")\nlocal act = wezterm.action\n\nlocal M = {}\n\nwezterm.on(\"open-scrollback-in-nvim\", function(window, pane)\n\tlocal dims = pane:get_dimensions()\n\tlocal text = pane:get_lines_as_text(dims.scrollback_rows)\n\n\tlocal name = os.tmpname() .. \".wezterm-scrollback.txt\"\n\tlocal file = assert(io.open(name, \"w+\"))\n\n\tfile:write(text)\n\tfile:flush()\n\tfile:close()\n\n\twindow:perform_action(\n\t\tact.SpawnCommandInNewWindow({\n\t\t\targs = {\n\t\t\t\tos.getenv(\"EDITOR\") or \"nvim\",\n\t\t\t\tname,\n\t\t\t\t\"-c\",\n\t\t\t\t\"setlocal buftype=nofile bufhidden=wipe noswapfile\",\n\t\t\t\t\"-c\",\n\t\t\t\t\"setfiletype wezterm-scrollback\",\n\t\t\t},\n\t\t}),\n\t\tpane\n\t)\nend)\n\nfunction M.apply_to_config(config)\n\tconfig.keys = config.keys or {}\n\n\ttable.insert(config.keys, {\n\t\tkey = \"E\",\n\t\tmods = \"CTRL|SHIFT\",\n\t\taction = act.EmitEvent(\"open-scrollback-in-nvim\"),\n\t})\nend\n\nreturn M\n",
+      "id": "wezterm-module-scrollback",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/scrollback.lua"
+    },
+    {
+      "contents": "local M = {}\n\nfunction M.login_shell()\n\treturn \"/usr/bin/bash\"\nend\n\nfunction M.interactive_args()\n\treturn {\n\t\t\"/usr/bin/fish\",\n\t}\nend\n\nfunction M.login_args()\n\treturn {\n\t\tM.login_shell(),\n\t\t\"-l\",\n\t}\nend\n\nfunction M.shell_cmd(cmd)\n\treturn {\n\t\tM.login_shell(),\n\t\t\"-lc\",\n\t\tcmd,\n\t}\nend\n\nfunction M.login_shell_cmd()\n\treturn string.format(\"%q\", M.login_shell()) .. \" -l\"\nend\n\nfunction M.titled_cmd(title, cmd)\n\treturn M.shell_cmd(\n\t\t\"wezterm cli set-tab-title \" .. string.format(\"%q\", title) .. \" >/dev/null 2>&1; exec \" .. cmd\n\t)\nend\n\nreturn M\n",
+      "id": "wezterm-module-shell",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/shell.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\")\n\nlocal M = {}\n\nfunction M.apply_to_config(config)\n\tlocal path = wezterm.config_dir .. \"/colors/tinty.lua\"\n\tlocal ok, colors = pcall(dofile, path)\n\tif ok and type(colors) == \"table\" then\n\t\tconfig.colors = colors\n\tend\nend\n\nreturn M\n",
+      "id": "wezterm-module-tinty",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/tinty.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\")\n\nlocal sessionizer = wezterm.plugin.require(\"https://github.com/mikkasendke/sessionizer.wezterm\")\nlocal projects = require(\"modules.projects.registry\")\n\nlocal M = {}\n\nlocal function home_relative(path)\n\tif type(path) ~= \"string\" then\n\t\treturn path\n\tend\n\n\tif path == wezterm.home_dir then\n\t\treturn \"~\"\n\tend\n\n\tif path:sub(1, #wezterm.home_dir + 1) == wezterm.home_dir .. \"/\" then\n\t\treturn \"~\" .. path:sub(#wezterm.home_dir + 1)\n\tend\n\n\treturn path\nend\n\nlocal function workspace_exists(name)\n\tfor _, workspace in ipairs(wezterm.mux.get_workspace_names()) do\n\t\tif workspace == name then\n\t\t\treturn true\n\t\tend\n\tend\n\n\treturn false\nend\n\nlocal function load_sessions()\n\treturn projects.load()\nend\n\nlocal function session_entries()\n\tlocal model = load_sessions()\n\tlocal entries = {}\n\n\tfor _, id in ipairs(model.order) do\n\t\tlocal session = model.sessions[id]\n\n\t\ttable.insert(entries, {\n\t\t\tid = session.workspace,\n\t\t\tlabel = string.format(\"Workspace: '%s'\", home_relative(session.workspace)),\n\t\t})\n\tend\n\n\treturn entries\nend\n\nlocal function switch_to_session(window, pane, session)\n\tif workspace_exists(session.workspace) then\n\t\twindow:perform_action(\n\t\t\twezterm.action.SwitchToWorkspace({\n\t\t\t\tname = session.workspace,\n\t\t\t}),\n\t\t\tpane\n\t\t)\n\t\treturn\n\tend\n\n\twindow:perform_action(\n\t\twezterm.action.SwitchToWorkspace({\n\t\t\tname = session.workspace,\n\t\t\tspawn = {\n\t\t\t\tcwd = session.cwd,\n\t\t\t\tset_environment_variables = session.env,\n\t\t\t},\n\t\t}),\n\t\tpane\n\t)\nend\n\nlocal function normalized_callback(window, pane, id, label)\n\tif type(id) ~= \"string\" then\n\t\treturn sessionizer.DefaultCallback(window, pane, id, label)\n\tend\n\n\tlocal model = load_sessions()\n\tlocal session = model.sessions[id] or model.sessions_by_workspace[id]\n\n\tif session then\n\t\tswitch_to_session(window, pane, session)\n\t\treturn\n\tend\n\n\tif workspace_exists(id) then\n\t\twindow:perform_action(\n\t\t\twezterm.action.SwitchToWorkspace({\n\t\t\t\tname = id,\n\t\t\t}),\n\t\t\tpane\n\t\t)\n\t\treturn\n\tend\n\n\treturn sessionizer.DefaultCallback(window, pane, id, label)\nend\n\nlocal function schema()\n\treturn {\n\t\toptions = {\n\t\t\ttitle = \"Session\",\n\t\t\tprompt = \"Session: \",\n\t\t\tcallback = normalized_callback,\n\t\t},\n\n\t\tsession_entries,\n\t}\nend\n\nfunction M.apply_to_config(config)\n\tconfig.keys = config.keys or {}\n\n\ttable.insert(config.keys, {\n\t\tkey = \"s\",\n\t\tmods = \"ALT\",\n\t\taction = sessionizer.show(schema()),\n\t})\n\n\ttable.insert(config.keys, {\n\t\tkey = \"9\",\n\t\tmods = \"ALT\",\n\t\taction = wezterm.action.ShowLauncherArgs({\n\t\t\tflags = \"FUZZY|WORKSPACES\",\n\t\t}),\n\t})\nend\n\nreturn M\n",
+      "id": "wezterm-module-sessionizer",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/modules/workspaces/sessionizer.lua"
+    },
+    {
+      "contents": "local wezterm = require(\"wezterm\") ---@type Wezterm\nlocal shell = require(\"modules.shell\")\nlocal act = wezterm.action\n\nlocal config = wezterm.config_builder() ---@type Config\n\nconfig.font = wezterm.font(\"JetBrainsMono Nerd Font Mono\")\nconfig.enable_wayland = true\nconfig.default_prog = shell.interactive_args()\nconfig.default_workspace = wezterm.home_dir\n\nconfig.use_fancy_tab_bar = false\nconfig.hide_tab_bar_if_only_one_tab = false\nconfig.window_close_confirmation = \"NeverPrompt\"\n\nconfig.scrollback_lines = 10000\nconfig.keys = config.keys or {}\ntable.insert(config.keys, {\n\tkey = \"Enter\",\n\tmods = \"SHIFT\",\n\taction = act.SendKey({ key = \"j\", mods = \"CTRL\" }),\n})\n\nrequire(\"modules.panes\").apply_to_config(config)\nrequire(\"modules.python_learning\").apply_to_config(config)\nrequire(\"modules.workspaces.sessionizer\").apply_to_config(config)\nrequire(\"modules.scrollback\").apply_to_config(config)\nrequire(\"modules.tinty\").apply_to_config(config)\n\nconfig.enable_tab_bar = false\n\nreturn config\n",
+      "id": "wezterm-config",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "wezterm",
+      "relPath": ".config/wezterm/wezterm.lua"
+    },
+    {
+      "contents": "#!/usr/bin/dash\nset -eu\n\nDEFAULT_SLICES='a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice'\nslices_env=\"${APP2UNIT_SLICES:-$DEFAULT_SLICES}\"\nslice_key='a'\nunit_type=\"${APP2UNIT_TYPE:-scope}\"\napp_name=''\nunit_override=''\nunit_desc=''\n\nusage() {\n\tprintf 'usage: %s [-s a|b|s|<slice>] [-t scope|service] [-a name] [-u unit] [-d desc] [--] <cmd|desktop-id> [args...]\\n' \"$0\"\n}\n\nresolve_slice() {\n\ttarget=\"$1\"\n\tset -f\n\tfor entry in $slices_env; do\n\t\tcase \"$entry\" in\n\t\t\"${target}=\"*)\n\t\t\tval=\"${entry#\"${target}=\"}\"\n\t\t\tset +f\n\t\t\tprintf '%s\\n' \"$val\"\n\t\t\treturn 0\n\t\t\t;;\n\t\tesac\n\tdone\n\tset +f\n\tcase \"$target\" in\n\t*.slice)\n\t\tprintf '%s\\n' \"$target\"\n\t\treturn 0\n\t\t;;\n\tesac\n\treturn 1\n}\n\nsanitize_fragment() {\n\traw=\"${1##*/}\"\n\traw=\"${raw%.desktop}\"\n\tcleaned=\"$(printf '%s' \"$raw\" | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//;s/-*$//' | cut -c1-64)\"\n\tif [ -z \"$cleaned\" ]; then\n\t\tcleaned='app'\n\tfi\n\tprintf '%s\\n' \"$cleaned\"\n}\n\nfind_desktop_file() {\n\tid=\"$1\"\n\tcase \"$id\" in\n\t*/*)\n\t\tif [ -f \"$id\" ]; then\n\t\t\tprintf '%s\\n' \"$id\"\n\t\t\treturn 0\n\t\tfi\n\t\treturn 1\n\t\t;;\n\tesac\n\tdata_home=\"${XDG_DATA_HOME:-${HOME}/.local/share}\"\n\tif [ -f \"${data_home}/applications/${id}\" ]; then\n\t\tprintf '%s\\n' \"${data_home}/applications/${id}\"\n\t\treturn 0\n\tfi\n\told_ifs=\"$IFS\"\n\tIFS=':'\n\tset -f\n\tfor dir in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do\n\t\tif [ -n \"$dir\" ] && [ -f \"${dir}/applications/${id}\" ]; then\n\t\t\tset +f\n\t\t\tIFS=\"$old_ifs\"\n\t\t\tprintf '%s\\n' \"${dir}/applications/${id}\"\n\t\t\treturn 0\n\t\tfi\n\tdone\n\tset +f\n\tIFS=\"$old_ifs\"\n\treturn 1\n}\n\nseen_ddash=0\nwhile [ \"$#\" -gt 0 ]; do\n\tcase \"$1\" in\n\t-s)\n\t\tif [ \"$#\" -lt 2 ]; then\n\t\t\tprintf 'app2unit: -s requires an argument\\n' >&2\n\t\t\texit 2\n\t\tfi\n\t\tslice_key=\"$2\"\n\t\tshift 2\n\t\t;;\n\t-s=*)\n\t\tslice_key=\"${1#-s=}\"\n\t\tshift\n\t\t;;\n\t-t)\n\t\tif [ \"$#\" -lt 2 ]; then\n\t\t\tprintf 'app2unit: -t requires an argument\\n' >&2\n\t\t\texit 2\n\t\tfi\n\t\tunit_type=\"$2\"\n\t\tshift 2\n\t\t;;\n\t-t=*)\n\t\tunit_type=\"${1#-t=}\"\n\t\tshift\n\t\t;;\n\t-a)\n\t\tif [ \"$#\" -lt 2 ]; then\n\t\t\tprintf 'app2unit: -a requires an argument\\n' >&2\n\t\t\texit 2\n\t\tfi\n\t\tapp_name=\"$2\"\n\t\tshift 2\n\t\t;;\n\t-a=*)\n\t\tapp_name=\"${1#-a=}\"\n\t\tshift\n\t\t;;\n\t-u)\n\t\tif [ \"$#\" -lt 2 ]; then\n\t\t\tprintf 'app2unit: -u requires an argument\\n' >&2\n\t\t\texit 2\n\t\tfi\n\t\tunit_override=\"$2\"\n\t\tshift 2\n\t\t;;\n\t-u=*)\n\t\tunit_override=\"${1#-u=}\"\n\t\tshift\n\t\t;;\n\t-d)\n\t\tif [ \"$#\" -lt 2 ]; then\n\t\t\tprintf 'app2unit: -d requires an argument\\n' >&2\n\t\t\texit 2\n\t\tfi\n\t\tunit_desc=\"$2\"\n\t\tshift 2\n\t\t;;\n\t-d=*)\n\t\tunit_desc=\"${1#-d=}\"\n\t\tshift\n\t\t;;\n\t-h | --help)\n\t\tusage\n\t\texit 0\n\t\t;;\n\t--)\n\t\tseen_ddash=1\n\t\tshift\n\t\tbreak\n\t\t;;\n\t-*)\n\t\tprintf 'app2unit: unknown option: %s\\n' \"$1\" >&2\n\t\texit 2\n\t\t;;\n\t*)\n\t\tbreak\n\t\t;;\n\tesac\ndone\n\nif [ \"$#\" -lt 1 ]; then\n\tusage >&2\n\texit 2\nfi\n\ncase \"$unit_type\" in\nscope | service) ;;\n*)\n\tprintf 'app2unit: unsupported unit type: %s\\n' \"$unit_type\" >&2\n\texit 2\n\t;;\nesac\n\nif ! slice=\"$(resolve_slice \"$slice_key\")\"; then\n\tprintf 'app2unit: unknown slice key: %s\\n' \"$slice_key\" >&2\n\texit 2\nfi\n\ncase \"$slice\" in\n'' | *[!A-Za-z0-9@._:-]*)\n\tprintf 'app2unit: invalid slice name: %s\\n' \"$slice\" >&2\n\texit 2\n\t;;\n*.slice) ;;\n*)\n\tprintf 'app2unit: resolved slice does not end in .slice: %s\\n' \"$slice\" >&2\n\texit 2\n\t;;\nesac\n\nif [ -r /proc/sys/kernel/random/uuid ]; then\n\tIFS=- read -r suffix _ </proc/sys/kernel/random/uuid\nelse\n\tsuffix=\"$$\"\nfi\n\nif [ -n \"$unit_override\" ]; then\n\tcase \"$unit_override\" in\n\t*.scope | *.service) unit_name=\"$unit_override\" ;;\n\t*) unit_name=\"${unit_override}.${unit_type}\" ;;\n\tesac\nelse\n\tif [ -n \"$app_name\" ]; then\n\t\tfrag=\"$(sanitize_fragment \"$app_name\")\"\n\telse\n\t\tfrag=\"$(sanitize_fragment \"$1\")\"\n\tfi\n\tunit_name=\"app-${frag}-${suffix}.${unit_type}\"\nfi\n\ncase \"$unit_name\" in\n'' | *[!A-Za-z0-9@._:-]*)\n\tprintf 'app2unit: invalid unit name: %s\\n' \"$unit_name\" >&2\n\texit 2\n\t;;\nesac\n\nif [ -z \"$unit_desc\" ]; then\n\tunit_desc=\"${1##*/}\"\nfi\n\nif [ \"$seen_ddash\" -eq 0 ]; then\n\tcase \"$1\" in\n\t*.desktop)\n\t\tif ! desktop_path=\"$(find_desktop_file \"$1\")\"; then\n\t\t\tprintf 'app2unit: desktop entry not found: %s\\n' \"$1\" >&2\n\t\t\texit 1\n\t\tfi\n\t\tshift\n\t\texec /usr/bin/python3 -I - \"$desktop_path\" \"$slice\" \"$unit_type\" \"$unit_name\" \"$unit_desc\" \"$@\" <<'PY'\nimport os\nimport shlex\nimport sys\n\ndesktop_path, slice_name, unit_type, unit_name, unit_desc = sys.argv[1:6]\nextra_args = sys.argv[6:]\n\nin_main = False\nfields = {}\nwith open(desktop_path, \"r\", encoding=\"utf-8\") as fh:\n    for raw in fh:\n        line = raw.strip()\n        if not line or line.startswith(\"#\"):\n            continue\n        if line.startswith(\"[\") and line.endswith(\"]\"):\n            in_main = line == \"[Desktop Entry]\"\n            continue\n        if not in_main or \"=\" not in line:\n            continue\n        key, value = line.split(\"=\", 1)\n        if \"[\" in key:\n            continue\n        fields[key.strip()] = value.strip()\n\nif fields.get(\"Hidden\", \"\").lower() == \"true\":\n    sys.exit(f\"app2unit: desktop entry is hidden: {desktop_path}\")\n\nexec_line = fields.get(\"Exec\", \"\")\nif not exec_line:\n    sys.exit(f\"app2unit: missing Exec= in {desktop_path}\")\n\ntokens = shlex.split(exec_line, posix=True)\ncmd = []\nname = fields.get(\"Name\", \"\")\nicon = fields.get(\"Icon\", \"\")\nfor tok in tokens:\n    if tok in (\"%f\", \"%u\"):\n        if extra_args:\n            cmd.append(extra_args[0])\n    elif tok in (\"%F\", \"%U\"):\n        cmd.extend(extra_args)\n    elif tok == \"%i\":\n        if icon:\n            cmd.extend([\"--icon\", icon])\n    elif tok == \"%c\":\n        if name:\n            cmd.append(name)\n    elif tok == \"%k\":\n        cmd.append(desktop_path)\n    elif tok in (\"%d\", \"%D\", \"%n\", \"%N\", \"%v\", \"%m\"):\n        continue\n    else:\n        expanded = []\n        i = 0\n        while i < len(tok):\n            if tok[i] == \"%\" and i + 1 < len(tok):\n                nxt = tok[i + 1]\n                if nxt == \"%\":\n                    expanded.append(\"%\")\n                elif nxt == \"c\":\n                    expanded.append(name)\n                elif nxt == \"k\":\n                    expanded.append(desktop_path)\n                elif nxt in (\"f\", \"u\") and extra_args:\n                    expanded.append(extra_args[0])\n                i += 2\n                continue\n            expanded.append(tok[i])\n            i += 1\n        piece = \"\".join(expanded)\n        if piece:\n            cmd.append(piece)\n\nif not cmd:\n    sys.exit(f\"app2unit: empty command parsed from {desktop_path}\")\n\nif fields.get(\"Terminal\", \"\").lower() == \"true\":\n    cmd = [\"/usr/bin/wezterm\", \"start\", \"--\", *cmd]\n\nrun = [\n    \"systemd-run\",\n    \"--user\",\n    \"--quiet\",\n    \"--collect\",\n    \"--same-dir\",\n    f\"--slice={slice_name}\",\n    f\"--unit={unit_name}\",\n    f\"--description={fields.get('Name') or unit_desc}\",\n]\ndesk_path = fields.get(\"Path\", \"\")\nif desk_path:\n    run.remove(\"--same-dir\")\n    run.append(f\"--working-directory={desk_path}\")\nif unit_type == \"scope\":\n    run.append(\"--scope\")\nelse:\n    run.append(\"--property=Type=exec\")\nrun.extend([\"--\", *cmd])\nos.execvp(\"systemd-run\", run)\nPY\n\t\t;;\n\tesac\nfi\n\nif [ \"$unit_type\" = 'scope' ]; then\n\texec systemd-run \t\t--user \t\t--quiet \t\t--collect \t\t--same-dir \t\t--scope \t\t--slice=\"$slice\" \t\t--unit=\"$unit_name\" \t\t--description=\"$unit_desc\" \t\t-- \"$@\"\nfi\n\nexec systemd-run \t--user \t--quiet \t--collect \t--same-dir \t--slice=\"$slice\" \t--unit=\"$unit_name\" \t--property=Type=exec \t--description=\"$unit_desc\" \t-- \"$@\"\n",
+      "id": "session-app2unit",
+      "kind": "file",
+      "mode": "0755",
+      "owner": "session",
+      "relPath": ".local/bin/app2unit"
+    },
+    {
+      "contents": "#!/usr/bin/python3 -I\n\"\"\"Browserpass v3 native-messaging host backed by Passage (.age) + rage.\"\"\"\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport shutil\nimport stat\nimport struct\nimport subprocess\nimport sys\n\nVERSION = 3001002\nMAX_FRAME = 4 * 1024 * 1024\nDEFAULT_BEMENU_OPTS = (\n    \"-n -x indicator -H 32 --fn 'monospace 11' \"\n    \"--tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 \"\n    \"--nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 \"\n    \"--cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 \"\n    \"--sb #343a52 --sf #c0caf5\"\n)\n\n\ndef resolve_bin(env_key: str, default: str) -> str:\n    val = os.environ.get(env_key) or default\n    if \"/\" in val:\n        return val\n    return shutil.which(val) or default\n\n\nRAGE = resolve_bin(\"PASSAGE_AGE\", \"/usr/bin/rage\")\nRAGE_KEYGEN = shutil.which(\"rage-keygen\") or \"/usr/bin/rage-keygen\"\nPINENTRY = resolve_bin(\"PINENTRY_PROGRAM\", str(Path.home() / \".local/bin/pinentry-bemenu-wrap\"))\nDEFAULT_STORE = Path(os.environ.get(\"PASSAGE_DIR\") or (Path.home() / \".passage/store\"))\nIDENTITIES = Path(os.environ.get(\"PASSAGE_IDENTITIES_FILE\") or (Path.home() / \".passage/identities\"))\n\n\ndef rage_env() -> dict[str, str]:\n    env = dict(os.environ)\n    env[\"PINENTRY_PROGRAM\"] = PINENTRY\n    env.setdefault(\"BEMENU_OPTS\", DEFAULT_BEMENU_OPTS)\n    return env\n\n\ndef err_resp(code: int, action: str, message: str, error: str = \"\", **extra: str) -> dict:\n    params = {\"action\": action, \"message\": message, \"error\": error}\n    params.update(extra)\n    return {\"status\": \"error\", \"code\": code, \"version\": VERSION, \"params\": params}\n\n\ndef resolve_store_dir(raw_path: str) -> Path:\n    p = Path(raw_path).expanduser().resolve(strict=True)\n    if not p.is_dir():\n        raise NotADirectoryError(f\"Not a directory: {p}\")\n    return p\n\n\ndef read_store_settings(store_dir: Path) -> str:\n    cfg = store_dir / \".browserpass.json\"\n    if cfg.is_file(follow_symlinks=False):\n        parsed = json.loads(cfg.read_text(encoding=\"utf-8\"))\n        if isinstance(parsed, dict):\n            return json.dumps(parsed)\n    return \"{}\"\n\n\ndef get_stores(settings: dict) -> dict[str, dict]:\n    raw = (settings or {}).get(\"stores\") or {}\n    if isinstance(raw, dict) and raw:\n        return raw\n    return {\"default\": {\"id\": \"default\", \"name\": \"passage\", \"path\": str(DEFAULT_STORE)}}\n\n\ndef resolve_entry_age(store_dir: Path, rel_file: str, must_exist: bool) -> Path:\n    if not isinstance(rel_file, str) or not rel_file or \"\\x00\" in rel_file:\n        raise ValueError(\"Invalid entry path\")\n    norm = rel_file.lstrip(\"/\")\n    if norm.endswith(\".gpg\"):\n        stem = norm[:-4]\n    elif norm.endswith(\".age\"):\n        stem = norm[:-4]\n    else:\n        stem = norm\n    parts = [seg for seg in stem.split(\"/\") if seg]\n    if not parts or any(seg in (\".\", \"..\") or seg.startswith(\".\") for seg in parts):\n        raise ValueError(\"Disallowed path segment\")\n    if parts[0] == \"chrome-no-password\" and must_exist:\n        raise ValueError(\"Passwordless bucket excluded\")\n    cur = store_dir\n    for seg in parts[:-1]:\n        nxt = cur / seg\n        if nxt.is_symlink():\n            raise ValueError(\"Symlink directory disallowed\")\n        cur = nxt\n    candidate = cur / f\"{parts[-1]}.age\"\n    if candidate.is_symlink():\n        raise ValueError(\"Symlink file disallowed\")\n    resolved_parent = candidate.parent.resolve(strict=False)\n    if resolved_parent != store_dir and store_dir not in resolved_parent.parents:\n        raise ValueError(\"Path escapes store root\")\n    if must_exist and not candidate.is_file(follow_symlinks=False):\n        raise FileNotFoundError(\"Entry does not exist\")\n    return candidate\n\n\ndef find_recipients_file(store_dir: Path, target_dir: Path) -> Path | None:\n    cur = target_dir\n    while True:\n        rec = cur / \".age-recipients\"\n        if rec.is_file(follow_symlinks=False):\n            return rec\n        if cur == store_dir or store_dir not in cur.parents:\n            break\n        cur = cur.parent\n    rec = store_dir / \".age-recipients\"\n    return rec if rec.is_file(follow_symlinks=False) else None\n\n\ndef handle_configure(req: dict) -> dict:\n    settings = req.get(\"settings\") or {}\n    raw_stores = settings.get(\"stores\") or {}\n    if isinstance(raw_stores, dict) and raw_stores:\n        store_settings: dict[str, str] = {}\n        for sid, sinfo in raw_stores.items():\n            spath = (sinfo or {}).get(\"path\") or \"\"\n            try:\n                sdir = resolve_store_dir(spath)\n                store_settings[sid] = read_store_settings(sdir)\n            except Exception as exc:\n                return err_resp(13, \"configure\", \"Password store is not accessible\", str(exc), storeId=str(sid), storePath=str(spath))\n        return {\n            \"status\": \"ok\",\n            \"version\": VERSION,\n            \"data\": {\"defaultStore\": {\"path\": \"\", \"settings\": \"\"}, \"storeSettings\": store_settings},\n        }\n    try:\n        sdir = resolve_store_dir(str(DEFAULT_STORE))\n        return {\n            \"status\": \"ok\",\n            \"version\": VERSION,\n            \"data\": {\"defaultStore\": {\"path\": str(sdir), \"settings\": read_store_settings(sdir)}, \"storeSettings\": {}},\n        }\n    except Exception as exc:\n        return err_resp(14, \"configure\", \"The default password store is not accessible\", str(exc), storePath=str(DEFAULT_STORE))\n\n\ndef handle_list(req: dict) -> dict:\n    stores = get_stores(req.get(\"settings\") or {})\n    files_by_store: dict[str, list[str]] = {}\n    for sid, sinfo in stores.items():\n        spath = (sinfo or {}).get(\"path\") or str(DEFAULT_STORE)\n        try:\n            sdir = resolve_store_dir(spath)\n        except Exception as exc:\n            return err_resp(16, \"list\", \"Unable to access password store\", str(exc), storeId=str(sid), storePath=str(spath))\n        entries: list[str] = []\n        for folder, dirs, files in sdir.walk(follow_symlinks=False):\n            dirs[:] = [\n                d for d in dirs\n                if not d.startswith(\".\")\n                and not (folder == sdir and d == \"chrome-no-password\")\n                and not (folder / d).is_symlink()\n            ]\n            for fname in files:\n                if fname.startswith(\".\") or not fname.endswith(\".age\"):\n                    continue\n                fpath = folder / fname\n                if not fpath.is_file(follow_symlinks=False):\n                    continue\n                rel = fpath.relative_to(sdir).with_suffix(\".gpg\").as_posix()\n                entries.append(rel)\n        entries.sort(key=str.casefold)\n        files_by_store[sid] = entries\n    return {\"status\": \"ok\", \"version\": VERSION, \"data\": {\"files\": files_by_store}}\n\n\ndef handle_tree(req: dict) -> dict:\n    stores = get_stores(req.get(\"settings\") or {})\n    dirs_by_store: dict[str, list[str]] = {}\n    for sid, sinfo in stores.items():\n        spath = (sinfo or {}).get(\"path\") or str(DEFAULT_STORE)\n        try:\n            sdir = resolve_store_dir(spath)\n        except Exception as exc:\n            return err_resp(17, \"tree\", \"Unable to enumerate password store directories\", str(exc), storeId=str(sid), storePath=str(spath))\n        found: list[str] = []\n        for folder, dirs, _ in sdir.walk(follow_symlinks=False):\n            dirs[:] = [\n                d for d in dirs\n                if not d.startswith(\".\")\n                and not (folder == sdir and d == \"chrome-no-password\")\n                and not (folder / d).is_symlink()\n            ]\n            for d in dirs:\n                found.append(((folder / d).relative_to(sdir)).as_posix())\n        found.sort(key=str.casefold)\n        dirs_by_store[sid] = found\n    return {\"status\": \"ok\", \"version\": VERSION, \"data\": {\"directories\": dirs_by_store}}\n\n\ndef resolve_req_store(req: dict) -> tuple[str, str, Path]:\n    stores = get_stores(req.get(\"settings\") or {})\n    sid = str(req.get(\"storeId\") or \"default\")\n    sinfo = stores.get(sid) or {\"id\": sid, \"name\": sid, \"path\": str(DEFAULT_STORE)}\n    sname = str(sinfo.get(\"name\") or sid)\n    sdir = resolve_store_dir(str(sinfo.get(\"path\") or DEFAULT_STORE))\n    return sid, sname, sdir\n\n\ndef handle_fetch(req: dict) -> dict:\n    rel_file = str(req.get(\"file\") or \"\")\n    try:\n        sid, sname, sdir = resolve_req_store(req)\n        age_path = resolve_entry_age(sdir, rel_file, must_exist=True)\n    except Exception as exc:\n        return err_resp(24, \"fetch\", \"Unable to decrypt the password file\", str(exc), file=rel_file)\n    fd = os.open(age_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        with os.fdopen(fd, \"rb\") as entry:\n            st = os.fstat(entry.fileno())\n            if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():\n                return err_resp(24, \"fetch\", \"Refusing non-regular or foreign file\", \"\", file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))\n            proc = subprocess.run(\n                [RAGE, \"-d\", \"-i\", str(IDENTITIES)],\n                stdin=entry,\n                capture_output=True,\n                env=rage_env(),\n                timeout=120,\n                check=False,\n            )\n    except Exception as exc:\n        return err_resp(24, \"fetch\", \"Decryption timed out or failed\", str(exc), file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))\n    if proc.returncode != 0:\n        return err_resp(24, \"fetch\", \"Unable to decrypt the password file\", \"decrypt exited non-zero\", file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))\n    return {\"status\": \"ok\", \"version\": VERSION, \"data\": {\"contents\": proc.stdout.decode(\"utf-8\", errors=\"replace\")}}\n\n\ndef handle_save(req: dict) -> dict:\n    rel_file = str(req.get(\"file\") or \"\")\n    contents = req.get(\"contents\")\n    if not isinstance(contents, str):\n        return err_resp(25, \"save\", \"Missing contents\", \"\", file=rel_file)\n    try:\n        sid, sname, sdir = resolve_req_store(req)\n        age_path = resolve_entry_age(sdir, rel_file, must_exist=False)\n    except Exception as exc:\n        return err_resp(25, \"save\", \"Invalid destination path\", str(exc), file=rel_file)\n    age_path.parent.mkdir(parents=True, exist_ok=True)\n    os.chmod(age_path.parent, 0o700)\n    rec_file = find_recipients_file(sdir, age_path.parent)\n    tmp_path = age_path.parent / f\".tmp-{os.getpid()}-{age_path.name}\"\n    try:\n        if rec_file is not None:\n            cmd = [RAGE, \"-R\", str(rec_file), \"-o\", str(tmp_path)]\n        else:\n            pub = subprocess.run(\n                [RAGE_KEYGEN, \"-y\", str(IDENTITIES)],\n                capture_output=True,\n                env=rage_env(),\n                timeout=120,\n                check=True,\n            ).stdout.decode(\"utf-8\").strip()\n            cmd = [RAGE, \"-r\", pub, \"-o\", str(tmp_path)]\n        payload = contents.encode(\"utf-8\")\n        if not payload.endswith(b\"\\n\"):\n            payload += b\"\\n\"\n        proc = subprocess.run(cmd, input=payload, capture_output=True, env=rage_env(), timeout=120, check=False)\n        if proc.returncode != 0:\n            tmp_path.unlink(missing_ok=True)\n            return err_resp(25, \"save\", \"Unable to encrypt password file\", \"rage exited non-zero\", file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))\n        os.chmod(tmp_path, 0o600)\n        os.replace(tmp_path, age_path)\n    except Exception as exc:\n        tmp_path.unlink(missing_ok=True)\n        return err_resp(25, \"save\", \"Unable to save password file\", str(exc), file=rel_file)\n    return {\"status\": \"ok\", \"version\": VERSION}\n\n\ndef handle_delete(req: dict) -> dict:\n    rel_file = str(req.get(\"file\") or \"\")\n    try:\n        sid, sname, sdir = resolve_req_store(req)\n        age_path = resolve_entry_age(sdir, rel_file, must_exist=True)\n        age_path.unlink()\n        cur = age_path.parent\n        while cur != sdir and sdir in cur.parents:\n            if any(cur.iterdir()):\n                break\n            cur.rmdir()\n            cur = cur.parent\n    except Exception as exc:\n        return err_resp(26, \"delete\", \"Unable to delete password file\", str(exc), file=rel_file)\n    return {\"status\": \"ok\", \"version\": VERSION}\n\n\ndef dispatch(req: dict):\n    action = req.get(\"action\")\n    if action == \"echo\":\n        return req.get(\"echoResponse\")\n    if action == \"configure\":\n        return handle_configure(req)\n    if action == \"list\":\n        return handle_list(req)\n    if action == \"tree\":\n        return handle_tree(req)\n    if action == \"fetch\":\n        return handle_fetch(req)\n    if action == \"save\":\n        return handle_save(req)\n    if action == \"delete\":\n        return handle_delete(req)\n    return err_resp(10, str(action or \"\"), f\"Unsupported action: {action}\")\n\n\ndef main() -> int:\n    os.umask(0o077)\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    stdin = sys.stdin.buffer\n    stdout = sys.stdout.buffer\n    while True:\n        hdr = stdin.read(4)\n        if not hdr:\n            return 0\n        if len(hdr) < 4:\n            return 1\n        (length,) = struct.unpack(\"<I\", hdr)\n        if length == 0 or length > MAX_FRAME:\n            return 1\n        body = stdin.read(length)\n        if len(body) < length:\n            return 1\n        try:\n            req = json.loads(body.decode(\"utf-8\"))\n            resp = dispatch(req if isinstance(req, dict) else {})\n        except Exception as exc:\n            resp = err_resp(11, \"parse\", \"Invalid request payload\", str(exc))\n        encoded = json.dumps(resp, separators=(\",\", \":\")).encode(\"utf-8\")\n        stdout.write(struct.pack(\"<I\", len(encoded)))\n        stdout.write(encoded)\n        stdout.flush()\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "id": "browserpass-passage",
+      "kind": "file",
+      "mode": "0700",
+      "owner": "passage",
+      "relPath": ".local/bin/browserpass-passage"
+    },
+    {
+      "contents": "#!/usr/bin/bash\nset -euo pipefail\n\nSELF=\"$(readlink -f -- \"${BASH_SOURCE[0]}\")\"\nAPP2UNIT=\"${HOME}/.local/bin/app2unit\"\nWEZTERM=\"/usr/bin/wezterm\"\nFUZZEL=\"/usr/bin/fuzzel\"\n\ncase \"${1:-}\" in\n--in-pane)\n\tshift\n\tif [ \"$#\" -lt 2 ]; then\n\t\tprintf 'usage: %s --in-pane <pane_id|-> <cmd> [args...]\\n' \"$SELF\" >&2\n\t\texit 2\n\tfi\n\tpane_id=\"$1\"\n\tshift\n\tif [ -n \"$pane_id\" ] && [ \"$pane_id\" != \"-\" ]; then\n\t\texec \"$WEZTERM\" cli --no-auto-start split-pane --pane-id \"$pane_id\" -- \"$@\"\n\tfi\n\texec \"$APP2UNIT\" -s a -- \"$WEZTERM\" start -- \"$@\"\n\t;;\n--detach)\n\tshift\n\tif [ \"$#\" -lt 1 ]; then\n\t\tprintf 'usage: %s --detach <cmd> [args...]\\n' \"$SELF\" >&2\n\t\texit 2\n\tfi\n\t# Prevent double-wrapping when Fuzzel prefixes --terminal with --launch-prefix.\n\tif [ \"${1:-}\" = \"$SELF\" ] && [ \"${2:-}\" = \"--in-pane\" ]; then\n\t\texec \"$@\"\n\tfi\n\texec \"$APP2UNIT\" -s a -- \"$@\" </dev/null >/dev/null 2>&1\n\t;;\nesac\n\npane_id=\"${WEZTERM_PANE:-}\"\nwhile [ \"$#\" -gt 0 ]; do\n\tcase \"$1\" in\n\t--pane-id)\n\t\tif [ \"$#\" -lt 2 ]; then\n\t\t\tprintf 'fuzzel-pane: --pane-id requires an argument\\n' >&2\n\t\t\texit 2\n\t\tfi\n\t\tpane_id=\"$2\"\n\t\tshift 2\n\t\t;;\n\t--pane-id=*)\n\t\tpane_id=\"${1#--pane-id=}\"\n\t\tshift\n\t\t;;\n\t--)\n\t\tshift\n\t\tbreak\n\t\t;;\n\t-h | --help)\n\t\tprintf 'usage: %s [--pane-id <id>]\\n' \"$SELF\"\n\t\texit 0\n\t\t;;\n\t*)\n\t\tprintf 'fuzzel-pane: unexpected argument: %s\\n' \"$1\" >&2\n\t\texit 2\n\t\t;;\n\tesac\ndone\n\nif [ -n \"$pane_id\" ] && [[ ! \"$pane_id\" =~ ^[0-9]+$ ]]; then\n\tprintf 'fuzzel-pane: invalid pane id: %s\\n' \"$pane_id\" >&2\n\texit 2\nfi\n\nterminal_pane=\"${pane_id:--}\"\nexec \"$FUZZEL\" \\\n\t--launch-prefix=\"${SELF} --detach\" \\\n\t--terminal=\"${SELF} --in-pane ${terminal_pane}\" \\\n\t\"$@\"\n",
+      "id": "session-fuzzel-pane",
+      "kind": "file",
+      "mode": "0755",
+      "owner": "session",
+      "relPath": ".local/bin/fuzzel-pane"
+    },
+    {
+      "contents": "#!/usr/bin/python3 -I\n\"\"\"Pick a Passage file by its public path. Decrypt only the selected entry.\"\"\"\nimport fcntl\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport resource\nimport stat\nimport subprocess\nimport time\nimport unicodedata\n\nBASE = Path.home() / \".passage\"\nSTORE = BASE / \"store\"\nRAGE = Path(os.environ.get(\"PASSAGE_AGE\") or \"/usr/bin/rage\")\nDEFAULT_BEMENU_OPTS = (\n    \"-n -x indicator -H 32 --fn 'monospace 11' \"\n    \"--tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 \"\n    \"--nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 \"\n    \"--cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 \"\n    \"--sb #343a52 --sf #c0caf5\"\n)\nTTL = 15\nMENU = [\n    \"/usr/bin/fuzzel\", \"--dmenu\", \"--index\", \"--only-match\", \"--no-run-if-empty\",\n    \"--no-icons\", \"--minimal-lines\", \"--lines=12\", \"--width=58\",\n    \"--prompt=Passage  \", \"--placeholder=Search sites and accounts\",\n    \"--mesg=Enter   Copy password       Shift+Enter   Copy username\",\n    \"--override=cache=/dev/null\", \"--override=auto-select=no\",\n    \"--override=key-bindings.execute-input=none\",\n    \"--override=key-bindings.execute-or-next=none\",\n    \"--override=key-bindings.custom-1=Shift+Return Shift+KP_Enter\",\n    \"--log-no-syslog\", \"--log-level=none\",\n]\n\n\ndef notice(message):\n    # Only fixed messages. Never include paths, decrypted data, or program output.\n    try:\n        subprocess.run([\"/usr/bin/notify-send\", \"-a\", \"Passage\", \"-t\", \"3500\",\n                        \"Passage\", message], timeout=4, capture_output=True)\n    except (OSError, subprocess.TimeoutExpired):\n        pass\n\n\ndef entries():\n    result = []\n    for folder, dirs, files in STORE.walk(follow_symlinks=False):\n        dirs[:] = [d for d in dirs if not d.startswith(\".\")\n                   and not (folder == STORE and d == \"chrome-no-password\")]\n        for name in files:\n            path = folder / name\n            if name.startswith(\".\") or not name.endswith(\".age\") or not path.is_file(follow_symlinks=False):\n                continue\n            label = path.relative_to(STORE).with_suffix(\"\").as_posix()\n            if any(unicodedata.category(c).startswith(\"C\") for c in label):\n                continue\n            result.append((label, path))\n    return sorted(result, key=lambda pair: pair[0].casefold())\n\n\ndef wait_for_launcher():\n    # An app launched from Fuzzel can start before the parent releases its lock.\n    display = os.environ[\"WAYLAND_DISPLAY\"]\n    if \"/\" in display:\n        return\n    lock = Path(os.environ[\"XDG_RUNTIME_DIR\"]) / f\"fuzzel-{display}.lock\"\n    try:\n        with lock.open(\"rb\") as handle:\n            for _ in range(50):\n                try:\n                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                    break\n                except BlockingIOError:\n                    time.sleep(0.02)\n    except FileNotFoundError:\n        pass\n\n\ndef field(clear, username):\n    password, _, metadata = clear.partition(b\"\\n\")\n    if not username:\n        return password\n    for line in metadata.split(b\"\\n\"):\n        key, sep, value = line.partition(b\": \")\n        if sep and key in (b\"username\", b\"login\"):\n            return value\n        if sep and key == b\"username-json\":\n            text = json.loads(value)\n            return text.encode() if isinstance(text, str) else b\"\"\n    return b\"\"\n\n\ndef main():\n    os.umask(0o077)\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    if not os.environ.get(\"WAYLAND_DISPLAY\") or not os.environ.get(\"XDG_RUNTIME_DIR\"):\n        return 1\n    choices = entries()\n    if not choices:\n        notice(\"No password entries found.\")\n        return 1\n    wait_for_launcher()\n    result = subprocess.run(MENU, capture_output=True,\n                            input=\"\".join(label + \"\\n\" for label, _ in choices).encode())\n    index = result.stdout.strip()\n    if result.returncode == 2:\n        return 0\n    if result.returncode not in (0, 10) or not re.fullmatch(rb\"[0-9]{1,9}\", index):\n        return 1\n    if int(index) >= len(choices):\n        return 1\n\n    # Keep the selected site and all credential fields out of command arguments.\n    path = choices[int(index)][1]\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n    with os.fdopen(fd, \"rb\") as entry:\n        info = os.fstat(fd)\n        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():\n            return 1\n        decrypted = subprocess.run(\n            [RAGE, \"-d\", \"-i\", BASE / \"identities\"], stdin=entry, capture_output=True,\n            env=dict(\n                os.environ,\n                PINENTRY_PROGRAM=os.environ.get(\"PINENTRY_PROGRAM\") or str(Path.home() / \".local/bin/pinentry-bemenu-wrap\"),\n                BEMENU_OPTS=os.environ.get(\"BEMENU_OPTS\") or DEFAULT_BEMENU_OPTS,\n            ),\n            timeout=120,\n        )\n    if decrypted.returncode or not decrypted.stdout:\n        notice(\"Unlock cancelled or entry unavailable.\")\n        return 1\n    username = result.returncode == 10\n    value = field(decrypted.stdout, username)\n    del decrypted\n    if not value:\n        notice(\"No username saved.\" if username else \"No password saved.\")\n        return 1\n    # End only our own clipboard owner. Never read, restore, or clear a newer copy.\n    try:\n        subprocess.run(\n            [\"/usr/bin/wl-copy\", \"--foreground\", \"--sensitive\", \"--type\", \"text/plain;charset=utf-8\"],\n            input=value, capture_output=True, check=True, timeout=TTL,\n        )\n    except subprocess.TimeoutExpired:\n        pass\n    return 0\n\n\nif __name__ == \"__main__\":\n    try:\n        raise SystemExit(main())\n    except (OSError, ValueError, subprocess.SubprocessError):\n        notice(\"Could not complete the selection. Try again.\")\n        raise SystemExit(1)\n",
+      "id": "passage-fuzzel",
+      "kind": "file",
+      "mode": "0700",
+      "owner": "passage",
+      "relPath": ".local/bin/passage-fuzzel"
+    },
+    {
+      "contents": "#!/usr/bin/python3 -I\n\"\"\"Assuan pinentry adapter spawning a fresh pinentry-bemenu per dialog (fixes SETREPEAT, SETTIMEOUT, and Wayland re-open).\"\"\"\nimport os\nimport resource\nimport subprocess\nimport sys\n\nDEFAULT_BEMENU_OPTS = (\n    \"-n -x indicator -H 32 --fn 'monospace 11' \"\n    \"--tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 \"\n    \"--nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 \"\n    \"--cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 \"\n    \"--sb #343a52 --sf #c0caf5\"\n)\n\n\ndef extract_pin(lines: list[bytes]) -> bytes:\n    parts: list[bytes] = []\n    for ln in lines:\n        if ln.startswith(b\"D \"):\n            parts.append(ln[2:].rstrip(b\"\\r\\n\"))\n        elif ln in (b\"D\\n\", b\"D\\r\\n\"):\n            parts.append(b\"\")\n    return b\"\".join(parts)\n\n\ndef main() -> int:\n    os.umask(0o077)\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    env = dict(os.environ)\n    if not env.get(\"PINENTRY_BEMENU_BIN\") and (\n        not env.get(\"WAYLAND_DISPLAY\") or env.get(\"SSH_CONNECTION\") or env.get(\"SSH_TTY\")\n    ):\n        tty_bin = \"/usr/bin/pinentry-tty\" if env.get(\"TERM\") in (None, \"\", \"dumb\") else \"/usr/bin/pinentry-curses\"\n        os.execv(tty_bin, [tty_bin, *sys.argv[1:]])\n\n    env.setdefault(\"BEMENU_OPTS\", DEFAULT_BEMENU_OPTS)\n    env.setdefault(\"BEMENU_BACKEND\", \"wayland\")\n    backend = env.get(\"PINENTRY_BEMENU_BIN\") or \"/usr/bin/pinentry-bemenu\"\n    cli_args = sys.argv[1:]\n\n    u_in = sys.stdin.buffer\n    u_out = sys.stdout.buffer\n    u_out.write(f\"OK pinentry-bemenu-wrap, process {os.getpid()}\\n\".encode(\"ascii\"))\n    u_out.flush()\n\n    state: dict[bytes, bytes | None] = {\n        b\"SETTITLE\": None,\n        b\"SETDESC\": None,\n        b\"SETPROMPT\": None,\n        b\"SETOK\": None,\n        b\"SETCANCEL\": None,\n        b\"SETNOTOK\": None,\n        b\"SETERROR\": None,\n    }\n    options: list[bytes] = []\n    want_repeat = False\n    repeat_prompt = b\"Confirm passphrase\"\n    repeat_error = b\"Inputs do not match\"\n\n    def run_dialog(\n        action_line: bytes,\n        prompt_override: bytes | None = None,\n        error_override: bytes | None = None,\n    ) -> tuple[list[bytes], bytes]:\n        child = subprocess.Popen(\n            [backend, *cli_args],\n            stdin=subprocess.PIPE,\n            stdout=subprocess.PIPE,\n            env=env,\n        )\n        assert child.stdin is not None and child.stdout is not None\n        c_in = child.stdin\n        c_out = child.stdout\n\n        def ask(cmd_line: bytes) -> tuple[list[bytes], bytes]:\n            c_in.write(cmd_line)\n            c_in.flush()\n            inter: list[bytes] = []\n            while True:\n                resp = c_out.readline()\n                if not resp:\n                    return inter, b\"ERR 83886179 Pinentry EOF\\n\"\n                if resp.startswith(b\"OK\") or resp.startswith(b\"ERR \"):\n                    return inter, resp\n                inter.append(resp)\n\n        try:\n            greeting = c_out.readline()\n            if not greeting or not greeting.startswith(b\"OK\"):\n                return [], greeting or b\"ERR 83886179 Pinentry failed to start\\n\"\n            for opt in options:\n                ask(b\"OPTION \" + opt + b\"\\n\")\n            for key in (b\"SETTITLE\", b\"SETDESC\", b\"SETOK\", b\"SETCANCEL\", b\"SETNOTOK\"):\n                val = state[key]\n                if val is not None:\n                    ask(key + b\" \" + val + b\"\\n\")\n            eff_prompt = prompt_override if prompt_override is not None else state[b\"SETPROMPT\"]\n            if eff_prompt is not None:\n                ask(b\"SETPROMPT \" + eff_prompt + b\"\\n\")\n            eff_err = error_override if error_override is not None else state[b\"SETERROR\"]\n            if eff_err:\n                ask(b\"SETERROR \" + eff_err + b\"\\n\")\n            inter, final = ask(action_line)\n            try:\n                ask(b\"BYE\\n\")\n            except OSError:\n                pass\n            return inter, final\n        finally:\n            try:\n                c_in.close()\n            except OSError:\n                pass\n            try:\n                child.wait(timeout=3)\n            except subprocess.TimeoutExpired:\n                child.kill()\n                child.wait()\n\n    def send_lines(inter: list[bytes], final: bytes) -> None:\n        for ln in inter:\n            u_out.write(ln)\n        u_out.write(final)\n        u_out.flush()\n\n    while True:\n        raw = u_in.readline()\n        if not raw:\n            break\n        stripped = raw.rstrip(b\"\\r\\n\")\n        if not stripped or stripped.startswith(b\"#\"):\n            continue\n        verb, _, arg = stripped.partition(b\" \")\n        uverb = verb.upper()\n\n        if uverb in state:\n            state[uverb] = arg if arg else None\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb in (b\"SETTIMEOUT\", b\"NOP\"):\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb == b\"SETREPEAT\":\n            want_repeat = True\n            if arg.strip():\n                repeat_prompt = arg.strip()\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb == b\"SETREPEATERROR\":\n            if arg.strip():\n                repeat_error = arg.strip()\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb == b\"OPTION\":\n            if arg and not arg.lower().startswith(b\"display=\"):\n                options.append(arg)\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb == b\"RESET\":\n            for k in state:\n                state[k] = None\n            options.clear()\n            want_repeat = False\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb == b\"GETINFO\":\n            sub = arg.strip().lower()\n            if sub == b\"pid\":\n                u_out.write(f\"D {os.getpid()}\\nOK\\n\".encode(\"ascii\"))\n            elif sub == b\"version\":\n                u_out.write(b\"D 0.14.0\\nOK\\n\")\n            else:\n                u_out.write(b\"OK\\n\")\n            u_out.flush()\n        elif uverb == b\"GETPIN\":\n            if not want_repeat:\n                inter, final = run_dialog(b\"GETPIN\\n\")\n                state[b\"SETERROR\"] = None\n                if final.startswith(b\"OK\") and not extract_pin(inter):\n                    u_out.write(b\"ERR 83886179 Empty passphrase cancelled\\n\")\n                    u_out.flush()\n                else:\n                    send_lines(inter, final)\n            else:\n                cur_err = state[b\"SETERROR\"]\n                state[b\"SETERROR\"] = None\n                while True:\n                    inter1, final1 = run_dialog(b\"GETPIN\\n\", error_override=cur_err)\n                    if not final1.startswith(b\"OK\"):\n                        want_repeat = False\n                        send_lines(inter1, final1)\n                        break\n                    if not extract_pin(inter1):\n                        want_repeat = False\n                        u_out.write(b\"ERR 83886179 Empty passphrase cancelled\\n\")\n                        u_out.flush()\n                        break\n                    inter2, final2 = run_dialog(\n                        b\"GETPIN\\n\",\n                        prompt_override=repeat_prompt,\n                        error_override=b\"\",\n                    )\n                    if not final2.startswith(b\"OK\"):\n                        want_repeat = False\n                        send_lines(inter2, final2)\n                        break\n                    if extract_pin(inter1) == extract_pin(inter2):\n                        want_repeat = False\n                        u_out.write(b\"S PIN_REPEATED\\n\")\n                        send_lines(inter1, final1)\n                        break\n                    cur_err = repeat_error\n        elif uverb in (b\"CONFIRM\", b\"MESSAGE\"):\n            inter, final = run_dialog(uverb + (b\" \" + arg if arg else b\"\") + b\"\\n\")\n            state[b\"SETERROR\"] = None\n            send_lines(inter, final)\n        elif uverb == b\"BYE\":\n            u_out.write(b\"OK closing connection\\n\")\n            u_out.flush()\n            break\n        else:\n            u_out.write(b\"OK\\n\")\n            u_out.flush()\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "id": "pinentry-bemenu-wrap",
+      "kind": "file",
+      "mode": "0700",
+      "owner": "passage",
+      "relPath": ".local/bin/pinentry-bemenu-wrap"
+    },
+    {
+      "contents": "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Bluetui\nGenericName=Bluetooth Manager\nExec=/usr/bin/bluetui\nTryExec=/usr/bin/bluetui\nTerminal=true\nStartupNotify=false\nCategories=System;Settings;ConsoleOnly;\nKeywords=bluetooth;bluez;audio;earbuds;\n",
+      "id": "bluetui-desktop",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "connectivity",
+      "relPath": ".local/share/applications/bluetui.desktop"
+    },
+    {
+      "contents": "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Impala\nGenericName=Wi-Fi Manager\nExec=/usr/bin/impala\nTryExec=/usr/bin/impala\nTerminal=true\nStartupNotify=false\nCategories=System;Network;ConsoleOnly;\nKeywords=wifi;iwd;wireless;network;\n",
+      "id": "impala-desktop",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "connectivity",
+      "relPath": ".local/share/applications/impala.desktop"
+    },
+    {
+      "contents": "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Passage\nGenericName=Password Manager\nComment=Find a login and copy its password or username for 15 seconds\nExec=/home/_404/.local/bin/passage-fuzzel\nTryExec=/home/_404/.local/bin/passage-fuzzel\nIcon=dialog-password-symbolic\nTerminal=false\nStartupNotify=false\nCategories=Utility;\nKeywords=Password;Login;Username;Credentials;Rage;\n",
+      "id": "passage-desktop-entry",
+      "kind": "file",
+      "mode": "0600",
+      "owner": "passage",
+      "relPath": ".local/share/applications/passage-fuzzel.desktop"
+    },
+    {
+      "contents": "[Desktop Entry]\nType=Application\nVersion=1.0\nName=WireGuard TUI\nGenericName=VPN Tunnel Manager\nExec=/usr/bin/sudo /usr/bin/tui-wireguard\nTryExec=/usr/bin/tui-wireguard\nTerminal=true\nStartupNotify=false\nCategories=System;Network;Security;ConsoleOnly;\nKeywords=vpn;wireguard;wg;tunnel;\n",
+      "id": "tui-wireguard-desktop",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "connectivity",
+      "relPath": ".local/share/applications/tui-wireguard.desktop"
+    },
+    {
+      "contents": "{\n    \"name\": \"com.github.browserpass.native\",\n    \"description\": \"Browserpass native component for Passage (.age) + rage\",\n    \"path\": \"/home/_404/.local/bin/browserpass-passage\",\n    \"type\": \"stdio\",\n    \"allowed_extensions\": [\"browserpass@maximbaz.com\"]\n}\n",
+      "id": "browserpass-manifest",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "passage",
+      "relPath": ".mozilla/native-messaging-hosts/com.github.browserpass.native.json"
+    }
+  ]
+}

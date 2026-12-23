@@ -1,0 +1,5 @@
+if [[ -z "${SSH_CONNECTION:-}" && -z "${SSH_TTY:-}" && -n "${WAYLAND_DISPLAY:-}" && -x "${HOME}/.local/bin/pinentry-bemenu-wrap" ]]; then
+  export BEMENU_OPTS="${BEMENU_OPTS:--n -x indicator -H 32 --fn 'monospace 11' --tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 --nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 --cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 --sb #343a52 --sf #c0caf5}"
+  exec "${HOME}/.local/bin/pinentry-bemenu-wrap" "$@"
+fi
+exec /usr/bin/pinentry-curses "$@"

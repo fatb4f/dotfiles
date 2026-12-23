@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Impala
+GenericName=Wi-Fi Manager
+Exec=/usr/bin/impala
+TryExec=/usr/bin/impala
+Terminal=true
+StartupNotify=false
+Categories=System;Network;ConsoleOnly;
+Keywords=wifi;iwd;wireless;network;

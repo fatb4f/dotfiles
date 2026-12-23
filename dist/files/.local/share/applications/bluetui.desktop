@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Bluetui
+GenericName=Bluetooth Manager
+Exec=/usr/bin/bluetui
+TryExec=/usr/bin/bluetui
+Terminal=true
+StartupNotify=false
+Categories=System;Settings;ConsoleOnly;
+Keywords=bluetooth;bluez;audio;earbuds;

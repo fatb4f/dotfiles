@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Passage
+GenericName=Password Manager
+Comment=Find a login and copy its password or username for 15 seconds
+Exec=/home/_404/.local/bin/passage-fuzzel
+TryExec=/home/_404/.local/bin/passage-fuzzel
+Icon=dialog-password-symbolic
+Terminal=false
+StartupNotify=false
+Categories=Utility;
+Keywords=Password;Login;Username;Credentials;Rage;

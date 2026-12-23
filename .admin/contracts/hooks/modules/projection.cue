@@ -47,9 +47,10 @@ import "list"
 	}
 	generator: ".admin/contracts/hooks/scripts/project.py"
 	outputs: {
-		manifest:  ".agents/hooks.json"
-		models:    "src/host_admin/modules/hooks_models.py"
-		telemetry: ".admin/contracts/hooks/build/telemetry"
+		manifest:   ".agents/hooks.json"
+		swarmGuard: ".agents/hooks/swarm_guard.py"
+		models:     "src/host_admin/modules/hooks_models.py"
+		telemetry:  ".admin/contracts/hooks/build/telemetry"
 	}
 	vocabulary: {
 		HookEvent:   ["PreToolUse", "PostToolUse", "PreInvocation", "Stop"]
