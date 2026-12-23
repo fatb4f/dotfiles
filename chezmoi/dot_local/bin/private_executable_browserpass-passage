@@ -1,0 +1,344 @@
+#!/usr/bin/python3 -I
+"""Browserpass v3 native-messaging host backed by Passage (.age) + rage."""
+import json
+import os
+from pathlib import Path
+import resource
+import shutil
+import stat
+import struct
+import subprocess
+import sys
+
+VERSION = 3001002
+MAX_FRAME = 4 * 1024 * 1024
+DEFAULT_BEMENU_OPTS = (
+    "-n -x indicator -H 32 --fn 'monospace 11' "
+    "--tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 "
+    "--nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 "
+    "--cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 "
+    "--sb #343a52 --sf #c0caf5"
+)
+
+
+def resolve_bin(env_key: str, default: str) -> str:
+    val = os.environ.get(env_key) or default
+    if "/" in val:
+        return val
+    return shutil.which(val) or default
+
+
+RAGE = resolve_bin("PASSAGE_AGE", "/usr/bin/rage")
+RAGE_KEYGEN = shutil.which("rage-keygen") or "/usr/bin/rage-keygen"
+PINENTRY = resolve_bin("PINENTRY_PROGRAM", str(Path.home() / ".local/bin/pinentry-bemenu-wrap"))
+DEFAULT_STORE = Path(os.environ.get("PASSAGE_DIR") or (Path.home() / ".passage/store"))
+IDENTITIES = Path(os.environ.get("PASSAGE_IDENTITIES_FILE") or (Path.home() / ".passage/identities"))
+
+
+def rage_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env["PINENTRY_PROGRAM"] = PINENTRY
+    env.setdefault("BEMENU_OPTS", DEFAULT_BEMENU_OPTS)
+    return env
+
+
+def err_resp(code: int, action: str, message: str, error: str = "", **extra: str) -> dict:
+    params = {"action": action, "message": message, "error": error}
+    params.update(extra)
+    return {"status": "error", "code": code, "version": VERSION, "params": params}
+
+
+def resolve_store_dir(raw_path: str) -> Path:
+    p = Path(raw_path).expanduser().resolve(strict=True)
+    if not p.is_dir():
+        raise NotADirectoryError(f"Not a directory: {p}")
+    return p
+
+
+def read_store_settings(store_dir: Path) -> str:
+    cfg = store_dir / ".browserpass.json"
+    if cfg.is_file(follow_symlinks=False):
+        parsed = json.loads(cfg.read_text(encoding="utf-8"))
+        if isinstance(parsed, dict):
+            return json.dumps(parsed)
+    return "{}"
+
+
+def get_stores(settings: dict) -> dict[str, dict]:
+    raw = (settings or {}).get("stores") or {}
+    if isinstance(raw, dict) and raw:
+        return raw
+    return {"default": {"id": "default", "name": "passage", "path": str(DEFAULT_STORE)}}
+
+
+def resolve_entry_age(store_dir: Path, rel_file: str, must_exist: bool) -> Path:
+    if not isinstance(rel_file, str) or not rel_file or "\x00" in rel_file:
+        raise ValueError("Invalid entry path")
+    norm = rel_file.lstrip("/")
+    if norm.endswith(".gpg"):
+        stem = norm[:-4]
+    elif norm.endswith(".age"):
+        stem = norm[:-4]
+    else:
+        stem = norm
+    parts = [seg for seg in stem.split("/") if seg]
+    if not parts or any(seg in (".", "..") or seg.startswith(".") for seg in parts):
+        raise ValueError("Disallowed path segment")
+    if parts[0] == "chrome-no-password" and must_exist:
+        raise ValueError("Passwordless bucket excluded")
+    cur = store_dir
+    for seg in parts[:-1]:
+        nxt = cur / seg
+        if nxt.is_symlink():
+            raise ValueError("Symlink directory disallowed")
+        cur = nxt
+    candidate = cur / f"{parts[-1]}.age"
+    if candidate.is_symlink():
+        raise ValueError("Symlink file disallowed")
+    resolved_parent = candidate.parent.resolve(strict=False)
+    if resolved_parent != store_dir and store_dir not in resolved_parent.parents:
+        raise ValueError("Path escapes store root")
+    if must_exist and not candidate.is_file(follow_symlinks=False):
+        raise FileNotFoundError("Entry does not exist")
+    return candidate
+
+
+def find_recipients_file(store_dir: Path, target_dir: Path) -> Path | None:
+    cur = target_dir
+    while True:
+        rec = cur / ".age-recipients"
+        if rec.is_file(follow_symlinks=False):
+            return rec
+        if cur == store_dir or store_dir not in cur.parents:
+            break
+        cur = cur.parent
+    rec = store_dir / ".age-recipients"
+    return rec if rec.is_file(follow_symlinks=False) else None
+
+
+def handle_configure(req: dict) -> dict:
+    settings = req.get("settings") or {}
+    raw_stores = settings.get("stores") or {}
+    if isinstance(raw_stores, dict) and raw_stores:
+        store_settings: dict[str, str] = {}
+        for sid, sinfo in raw_stores.items():
+            spath = (sinfo or {}).get("path") or ""
+            try:
+                sdir = resolve_store_dir(spath)
+                store_settings[sid] = read_store_settings(sdir)
+            except Exception as exc:
+                return err_resp(13, "configure", "Password store is not accessible", str(exc), storeId=str(sid), storePath=str(spath))
+        return {
+            "status": "ok",
+            "version": VERSION,
+            "data": {"defaultStore": {"path": "", "settings": ""}, "storeSettings": store_settings},
+        }
+    try:
+        sdir = resolve_store_dir(str(DEFAULT_STORE))
+        return {
+            "status": "ok",
+            "version": VERSION,
+            "data": {"defaultStore": {"path": str(sdir), "settings": read_store_settings(sdir)}, "storeSettings": {}},
+        }
+    except Exception as exc:
+        return err_resp(14, "configure", "The default password store is not accessible", str(exc), storePath=str(DEFAULT_STORE))
+
+
+def handle_list(req: dict) -> dict:
+    stores = get_stores(req.get("settings") or {})
+    files_by_store: dict[str, list[str]] = {}
+    for sid, sinfo in stores.items():
+        spath = (sinfo or {}).get("path") or str(DEFAULT_STORE)
+        try:
+            sdir = resolve_store_dir(spath)
+        except Exception as exc:
+            return err_resp(16, "list", "Unable to access password store", str(exc), storeId=str(sid), storePath=str(spath))
+        entries: list[str] = []
+        for folder, dirs, files in sdir.walk(follow_symlinks=False):
+            dirs[:] = [
+                d for d in dirs
+                if not d.startswith(".")
+                and not (folder == sdir and d == "chrome-no-password")
+                and not (folder / d).is_symlink()
+            ]
+            for fname in files:
+                if fname.startswith(".") or not fname.endswith(".age"):
+                    continue
+                fpath = folder / fname
+                if not fpath.is_file(follow_symlinks=False):
+                    continue
+                rel = fpath.relative_to(sdir).with_suffix(".gpg").as_posix()
+                entries.append(rel)
+        entries.sort(key=str.casefold)
+        files_by_store[sid] = entries
+    return {"status": "ok", "version": VERSION, "data": {"files": files_by_store}}
+
+
+def handle_tree(req: dict) -> dict:
+    stores = get_stores(req.get("settings") or {})
+    dirs_by_store: dict[str, list[str]] = {}
+    for sid, sinfo in stores.items():
+        spath = (sinfo or {}).get("path") or str(DEFAULT_STORE)
+        try:
+            sdir = resolve_store_dir(spath)
+        except Exception as exc:
+            return err_resp(17, "tree", "Unable to enumerate password store directories", str(exc), storeId=str(sid), storePath=str(spath))
+        found: list[str] = []
+        for folder, dirs, _ in sdir.walk(follow_symlinks=False):
+            dirs[:] = [
+                d for d in dirs
+                if not d.startswith(".")
+                and not (folder == sdir and d == "chrome-no-password")
+                and not (folder / d).is_symlink()
+            ]
+            for d in dirs:
+                found.append(((folder / d).relative_to(sdir)).as_posix())
+        found.sort(key=str.casefold)
+        dirs_by_store[sid] = found
+    return {"status": "ok", "version": VERSION, "data": {"directories": dirs_by_store}}
+
+
+def resolve_req_store(req: dict) -> tuple[str, str, Path]:
+    stores = get_stores(req.get("settings") or {})
+    sid = str(req.get("storeId") or "default")
+    sinfo = stores.get(sid) or {"id": sid, "name": sid, "path": str(DEFAULT_STORE)}
+    sname = str(sinfo.get("name") or sid)
+    sdir = resolve_store_dir(str(sinfo.get("path") or DEFAULT_STORE))
+    return sid, sname, sdir
+
+
+def handle_fetch(req: dict) -> dict:
+    rel_file = str(req.get("file") or "")
+    try:
+        sid, sname, sdir = resolve_req_store(req)
+        age_path = resolve_entry_age(sdir, rel_file, must_exist=True)
+    except Exception as exc:
+        return err_resp(24, "fetch", "Unable to decrypt the password file", str(exc), file=rel_file)
+    fd = os.open(age_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        with os.fdopen(fd, "rb") as entry:
+            st = os.fstat(entry.fileno())
+            if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():
+                return err_resp(24, "fetch", "Refusing non-regular or foreign file", "", file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))
+            proc = subprocess.run(
+                [RAGE, "-d", "-i", str(IDENTITIES)],
+                stdin=entry,
+                capture_output=True,
+                env=rage_env(),
+                timeout=120,
+                check=False,
+            )
+    except Exception as exc:
+        return err_resp(24, "fetch", "Decryption timed out or failed", str(exc), file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))
+    if proc.returncode != 0:
+        return err_resp(24, "fetch", "Unable to decrypt the password file", "decrypt exited non-zero", file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))
+    return {"status": "ok", "version": VERSION, "data": {"contents": proc.stdout.decode("utf-8", errors="replace")}}
+
+
+def handle_save(req: dict) -> dict:
+    rel_file = str(req.get("file") or "")
+    contents = req.get("contents")
+    if not isinstance(contents, str):
+        return err_resp(25, "save", "Missing contents", "", file=rel_file)
+    try:
+        sid, sname, sdir = resolve_req_store(req)
+        age_path = resolve_entry_age(sdir, rel_file, must_exist=False)
+    except Exception as exc:
+        return err_resp(25, "save", "Invalid destination path", str(exc), file=rel_file)
+    age_path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(age_path.parent, 0o700)
+    rec_file = find_recipients_file(sdir, age_path.parent)
+    tmp_path = age_path.parent / f".tmp-{os.getpid()}-{age_path.name}"
+    try:
+        if rec_file is not None:
+            cmd = [RAGE, "-R", str(rec_file), "-o", str(tmp_path)]
+        else:
+            pub = subprocess.run(
+                [RAGE_KEYGEN, "-y", str(IDENTITIES)],
+                capture_output=True,
+                env=rage_env(),
+                timeout=120,
+                check=True,
+            ).stdout.decode("utf-8").strip()
+            cmd = [RAGE, "-r", pub, "-o", str(tmp_path)]
+        payload = contents.encode("utf-8")
+        if not payload.endswith(b"\n"):
+            payload += b"\n"
+        proc = subprocess.run(cmd, input=payload, capture_output=True, env=rage_env(), timeout=120, check=False)
+        if proc.returncode != 0:
+            tmp_path.unlink(missing_ok=True)
+            return err_resp(25, "save", "Unable to encrypt password file", "rage exited non-zero", file=rel_file, storeId=sid, storeName=sname, storePath=str(sdir))
+        os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, age_path)
+    except Exception as exc:
+        tmp_path.unlink(missing_ok=True)
+        return err_resp(25, "save", "Unable to save password file", str(exc), file=rel_file)
+    return {"status": "ok", "version": VERSION}
+
+
+def handle_delete(req: dict) -> dict:
+    rel_file = str(req.get("file") or "")
+    try:
+        sid, sname, sdir = resolve_req_store(req)
+        age_path = resolve_entry_age(sdir, rel_file, must_exist=True)
+        age_path.unlink()
+        cur = age_path.parent
+        while cur != sdir and sdir in cur.parents:
+            if any(cur.iterdir()):
+                break
+            cur.rmdir()
+            cur = cur.parent
+    except Exception as exc:
+        return err_resp(26, "delete", "Unable to delete password file", str(exc), file=rel_file)
+    return {"status": "ok", "version": VERSION}
+
+
+def dispatch(req: dict):
+    action = req.get("action")
+    if action == "echo":
+        return req.get("echoResponse")
+    if action == "configure":
+        return handle_configure(req)
+    if action == "list":
+        return handle_list(req)
+    if action == "tree":
+        return handle_tree(req)
+    if action == "fetch":
+        return handle_fetch(req)
+    if action == "save":
+        return handle_save(req)
+    if action == "delete":
+        return handle_delete(req)
+    return err_resp(10, str(action or ""), f"Unsupported action: {action}")
+
+
+def main() -> int:
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    stdin = sys.stdin.buffer
+    stdout = sys.stdout.buffer
+    while True:
+        hdr = stdin.read(4)
+        if not hdr:
+            return 0
+        if len(hdr) < 4:
+            return 1
+        (length,) = struct.unpack("<I", hdr)
+        if length == 0 or length > MAX_FRAME:
+            return 1
+        body = stdin.read(length)
+        if len(body) < length:
+            return 1
+        try:
+            req = json.loads(body.decode("utf-8"))
+            resp = dispatch(req if isinstance(req, dict) else {})
+        except Exception as exc:
+            resp = err_resp(11, "parse", "Invalid request payload", str(exc))
+        encoded = json.dumps(resp, separators=(",", ":")).encode("utf-8")
+        stdout.write(struct.pack("<I", len(encoded)))
+        stdout.write(encoded)
+        stdout.flush()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

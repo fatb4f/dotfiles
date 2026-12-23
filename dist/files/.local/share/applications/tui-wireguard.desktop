@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=WireGuard TUI
+GenericName=VPN Tunnel Manager
+Exec=/usr/bin/sudo /usr/bin/tui-wireguard
+TryExec=/usr/bin/tui-wireguard
+Terminal=true
+StartupNotify=false
+Categories=System;Network;Security;ConsoleOnly;
+Keywords=vpn;wireguard;wg;tunnel;

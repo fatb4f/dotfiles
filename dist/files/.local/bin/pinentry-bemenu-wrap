@@ -1,0 +1,229 @@
+#!/usr/bin/python3 -I
+"""Assuan pinentry adapter spawning a fresh pinentry-bemenu per dialog (fixes SETREPEAT, SETTIMEOUT, and Wayland re-open)."""
+import os
+import resource
+import subprocess
+import sys
+
+DEFAULT_BEMENU_OPTS = (
+    "-n -x indicator -H 32 --fn 'monospace 11' "
+    "--tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 "
+    "--nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 "
+    "--cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 "
+    "--sb #343a52 --sf #c0caf5"
+)
+
+
+def extract_pin(lines: list[bytes]) -> bytes:
+    parts: list[bytes] = []
+    for ln in lines:
+        if ln.startswith(b"D "):
+            parts.append(ln[2:].rstrip(b"\r\n"))
+        elif ln in (b"D\n", b"D\r\n"):
+            parts.append(b"")
+    return b"".join(parts)
+
+
+def main() -> int:
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    env = dict(os.environ)
+    if not env.get("PINENTRY_BEMENU_BIN") and (
+        not env.get("WAYLAND_DISPLAY") or env.get("SSH_CONNECTION") or env.get("SSH_TTY")
+    ):
+        tty_bin = "/usr/bin/pinentry-tty" if env.get("TERM") in (None, "", "dumb") else "/usr/bin/pinentry-curses"
+        os.execv(tty_bin, [tty_bin, *sys.argv[1:]])
+
+    env.setdefault("BEMENU_OPTS", DEFAULT_BEMENU_OPTS)
+    env.setdefault("BEMENU_BACKEND", "wayland")
+    backend = env.get("PINENTRY_BEMENU_BIN") or "/usr/bin/pinentry-bemenu"
+    cli_args = sys.argv[1:]
+
+    u_in = sys.stdin.buffer
+    u_out = sys.stdout.buffer
+    u_out.write(f"OK pinentry-bemenu-wrap, process {os.getpid()}\n".encode("ascii"))
+    u_out.flush()
+
+    state: dict[bytes, bytes | None] = {
+        b"SETTITLE": None,
+        b"SETDESC": None,
+        b"SETPROMPT": None,
+        b"SETOK": None,
+        b"SETCANCEL": None,
+        b"SETNOTOK": None,
+        b"SETERROR": None,
+    }
+    options: list[bytes] = []
+    want_repeat = False
+    repeat_prompt = b"Confirm passphrase"
+    repeat_error = b"Inputs do not match"
+
+    def run_dialog(
+        action_line: bytes,
+        prompt_override: bytes | None = None,
+        error_override: bytes | None = None,
+    ) -> tuple[list[bytes], bytes]:
+        child = subprocess.Popen(
+            [backend, *cli_args],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            env=env,
+        )
+        assert child.stdin is not None and child.stdout is not None
+        c_in = child.stdin
+        c_out = child.stdout
+
+        def ask(cmd_line: bytes) -> tuple[list[bytes], bytes]:
+            c_in.write(cmd_line)
+            c_in.flush()
+            inter: list[bytes] = []
+            while True:
+                resp = c_out.readline()
+                if not resp:
+                    return inter, b"ERR 83886179 Pinentry EOF\n"
+                if resp.startswith(b"OK") or resp.startswith(b"ERR "):
+                    return inter, resp
+                inter.append(resp)
+
+        try:
+            greeting = c_out.readline()
+            if not greeting or not greeting.startswith(b"OK"):
+                return [], greeting or b"ERR 83886179 Pinentry failed to start\n"
+            for opt in options:
+                ask(b"OPTION " + opt + b"\n")
+            for key in (b"SETTITLE", b"SETDESC", b"SETOK", b"SETCANCEL", b"SETNOTOK"):
+                val = state[key]
+                if val is not None:
+                    ask(key + b" " + val + b"\n")
+            eff_prompt = prompt_override if prompt_override is not None else state[b"SETPROMPT"]
+            if eff_prompt is not None:
+                ask(b"SETPROMPT " + eff_prompt + b"\n")
+            eff_err = error_override if error_override is not None else state[b"SETERROR"]
+            if eff_err:
+                ask(b"SETERROR " + eff_err + b"\n")
+            inter, final = ask(action_line)
+            try:
+                ask(b"BYE\n")
+            except OSError:
+                pass
+            return inter, final
+        finally:
+            try:
+                c_in.close()
+            except OSError:
+                pass
+            try:
+                child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+
+    def send_lines(inter: list[bytes], final: bytes) -> None:
+        for ln in inter:
+            u_out.write(ln)
+        u_out.write(final)
+        u_out.flush()
+
+    while True:
+        raw = u_in.readline()
+        if not raw:
+            break
+        stripped = raw.rstrip(b"\r\n")
+        if not stripped or stripped.startswith(b"#"):
+            continue
+        verb, _, arg = stripped.partition(b" ")
+        uverb = verb.upper()
+
+        if uverb in state:
+            state[uverb] = arg if arg else None
+            u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb in (b"SETTIMEOUT", b"NOP"):
+            u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb == b"SETREPEAT":
+            want_repeat = True
+            if arg.strip():
+                repeat_prompt = arg.strip()
+            u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb == b"SETREPEATERROR":
+            if arg.strip():
+                repeat_error = arg.strip()
+            u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb == b"OPTION":
+            if arg and not arg.lower().startswith(b"display="):
+                options.append(arg)
+            u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb == b"RESET":
+            for k in state:
+                state[k] = None
+            options.clear()
+            want_repeat = False
+            u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb == b"GETINFO":
+            sub = arg.strip().lower()
+            if sub == b"pid":
+                u_out.write(f"D {os.getpid()}\nOK\n".encode("ascii"))
+            elif sub == b"version":
+                u_out.write(b"D 0.14.0\nOK\n")
+            else:
+                u_out.write(b"OK\n")
+            u_out.flush()
+        elif uverb == b"GETPIN":
+            if not want_repeat:
+                inter, final = run_dialog(b"GETPIN\n")
+                state[b"SETERROR"] = None
+                if final.startswith(b"OK") and not extract_pin(inter):
+                    u_out.write(b"ERR 83886179 Empty passphrase cancelled\n")
+                    u_out.flush()
+                else:
+                    send_lines(inter, final)
+            else:
+                cur_err = state[b"SETERROR"]
+                state[b"SETERROR"] = None
+                while True:
+                    inter1, final1 = run_dialog(b"GETPIN\n", error_override=cur_err)
+                    if not final1.startswith(b"OK"):
+                        want_repeat = False
+                        send_lines(inter1, final1)
+                        break
+                    if not extract_pin(inter1):
+                        want_repeat = False
+                        u_out.write(b"ERR 83886179 Empty passphrase cancelled\n")
+                        u_out.flush()
+                        break
+                    inter2, final2 = run_dialog(
+                        b"GETPIN\n",
+                        prompt_override=repeat_prompt,
+                        error_override=b"",
+                    )
+                    if not final2.startswith(b"OK"):
+                        want_repeat = False
+                        send_lines(inter2, final2)
+                        break
+                    if extract_pin(inter1) == extract_pin(inter2):
+                        want_repeat = False
+                        u_out.write(b"S PIN_REPEATED\n")
+                        send_lines(inter1, final1)
+                        break
+                    cur_err = repeat_error
+        elif uverb in (b"CONFIRM", b"MESSAGE"):
+            inter, final = run_dialog(uverb + (b" " + arg if arg else b"") + b"\n")
+            state[b"SETERROR"] = None
+            send_lines(inter, final)
+        elif uverb == b"BYE":
+            u_out.write(b"OK closing connection\n")
+            u_out.flush()
+            break
+        else:
+            u_out.write(b"OK\n")
+            u_out.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

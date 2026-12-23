@@ -1,0 +1,165 @@
+{
+  "actions": {
+    "AudioMenu": {
+      "bind": {
+        "key": "a",
+        "layer": "system",
+        "mods": "none"
+      },
+      "capability": "connectivity",
+      "description": "Audio quick menu",
+      "exec": {
+        "argv": [
+          "/usr/bin/pwmenu",
+          "-l",
+          "fuzzel"
+        ],
+        "kind": "app2unit",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "AudioTui": {
+      "bind": {
+        "key": "a",
+        "layer": "system",
+        "mods": "shift"
+      },
+      "capability": "connectivity",
+      "description": "Audio mixer TUI (wiremix)",
+      "exec": {
+        "argv": [
+          "/usr/bin/wiremix"
+        ],
+        "kind": "wezterm-tui",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "BluetoothMenu": {
+      "bind": {
+        "key": "b",
+        "layer": "system",
+        "mods": "none"
+      },
+      "capability": "connectivity",
+      "description": "Bluetooth quick menu",
+      "exec": {
+        "argv": [
+          "/usr/bin/bzmenu",
+          "-l",
+          "fuzzel"
+        ],
+        "kind": "app2unit",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "BluetoothTui": {
+      "bind": {
+        "key": "b",
+        "layer": "system",
+        "mods": "shift"
+      },
+      "capability": "connectivity",
+      "description": "Bluetooth TUI (bluetui)",
+      "exec": {
+        "argv": [
+          "/usr/bin/bluetui"
+        ],
+        "kind": "wezterm-tui",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "Passage": {
+      "bind": {
+        "key": "p",
+        "layer": "default",
+        "mods": "mod"
+      },
+      "capability": "credentials",
+      "description": "Pick a password from Passage",
+      "exec": {
+        "args": [],
+        "homeRelative": ".local/bin/passage-fuzzel",
+        "kind": "app2unit",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "VpnTui": {
+      "bind": {
+        "key": "v",
+        "layer": "system",
+        "mods": "none"
+      },
+      "capability": "connectivity",
+      "description": "WireGuard VPN TUI",
+      "exec": {
+        "argv": [
+          "/usr/bin/sudo",
+          "/usr/bin/tui-wireguard"
+        ],
+        "kind": "wezterm-tui",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "WifiMenu": {
+      "bind": {
+        "key": "w",
+        "layer": "system",
+        "mods": "none"
+      },
+      "capability": "connectivity",
+      "description": "Wi-Fi quick menu",
+      "exec": {
+        "argv": [
+          "/usr/bin/iwmenu",
+          "-l",
+          "fuzzel"
+        ],
+        "kind": "app2unit",
+        "slice": "a"
+      },
+      "group": "Apps"
+    },
+    "WifiTui": {
+      "bind": {
+        "key": "w",
+        "layer": "system",
+        "mods": "shift"
+      },
+      "capability": "connectivity",
+      "description": "Wi-Fi TUI (impala)",
+      "exec": {
+        "argv": [
+          "/usr/bin/impala"
+        ],
+        "kind": "wezterm-tui",
+        "slice": "a"
+      },
+      "group": "Apps"
+    }
+  },
+  "layers": [
+    "system"
+  ],
+  "modalEntries": [
+    {
+      "action": "EnterLayer",
+      "key": "s",
+      "layer": "default",
+      "mods": "mod",
+      "target": "system"
+    },
+    {
+      "action": "ExitLayer",
+      "key": "Escape",
+      "layer": "system",
+      "mods": "none"
+    }
+  ],
+  "schema": "desktop.external-actions/v1"
+}

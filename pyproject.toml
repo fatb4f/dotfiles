@@ -4,11 +4,13 @@ version = "0.1.0"
 description = "Python tooling for the dotfiles repository"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+  "cyclopts>=5.8,<6.0",
   "dspy==3.2.1",
   "duckdb>=1.5.5",
   "hypothesis>=6.161.2",
   "marimo==0.23.14",
   "pydantic==2.13.4",
+  "pydantic-graph>=2.82,<3.0",
   "pytest>=9.1.1",
 ]
 
@@ -22,6 +24,7 @@ test = [
 codex-profile = "codex_profile.cli:main"
 dotfiles-context-workbook = "context_workbook.cli:main"
 dotfiles-context-graph = "context_workbook.graph_service:main"
+host-admin = "host_admin.main:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -31,6 +34,7 @@ build-backend = "hatchling.build"
 packages = [
   ".codex/codex-profile/src/codex_profile",
   ".codex/context-workbook/src/context_workbook",
+  "src/host_admin",
 ]
 
 [tool.uv]

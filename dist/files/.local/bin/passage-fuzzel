@@ -1,0 +1,156 @@
+#!/usr/bin/python3 -I
+"""Pick a Passage file by its public path. Decrypt only the selected entry."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import stat
+import subprocess
+import time
+import unicodedata
+
+BASE = Path.home() / ".passage"
+STORE = BASE / "store"
+RAGE = Path(os.environ.get("PASSAGE_AGE") or "/usr/bin/rage")
+DEFAULT_BEMENU_OPTS = (
+    "-n -x indicator -H 32 --fn 'monospace 11' "
+    "--tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 "
+    "--nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 "
+    "--cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 "
+    "--sb #343a52 --sf #c0caf5"
+)
+TTL = 15
+MENU = [
+    "/usr/bin/fuzzel", "--dmenu", "--index", "--only-match", "--no-run-if-empty",
+    "--no-icons", "--minimal-lines", "--lines=12", "--width=58",
+    "--prompt=Passage  ", "--placeholder=Search sites and accounts",
+    "--mesg=Enter   Copy password       Shift+Enter   Copy username",
+    "--override=cache=/dev/null", "--override=auto-select=no",
+    "--override=key-bindings.execute-input=none",
+    "--override=key-bindings.execute-or-next=none",
+    "--override=key-bindings.custom-1=Shift+Return Shift+KP_Enter",
+    "--log-no-syslog", "--log-level=none",
+]
+
+
+def notice(message):
+    # Only fixed messages. Never include paths, decrypted data, or program output.
+    try:
+        subprocess.run(["/usr/bin/notify-send", "-a", "Passage", "-t", "3500",
+                        "Passage", message], timeout=4, capture_output=True)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def entries():
+    result = []
+    for folder, dirs, files in STORE.walk(follow_symlinks=False):
+        dirs[:] = [d for d in dirs if not d.startswith(".")
+                   and not (folder == STORE and d == "chrome-no-password")]
+        for name in files:
+            path = folder / name
+            if name.startswith(".") or not name.endswith(".age") or not path.is_file(follow_symlinks=False):
+                continue
+            label = path.relative_to(STORE).with_suffix("").as_posix()
+            if any(unicodedata.category(c).startswith("C") for c in label):
+                continue
+            result.append((label, path))
+    return sorted(result, key=lambda pair: pair[0].casefold())
+
+
+def wait_for_launcher():
+    # An app launched from Fuzzel can start before the parent releases its lock.
+    display = os.environ["WAYLAND_DISPLAY"]
+    if "/" in display:
+        return
+    lock = Path(os.environ["XDG_RUNTIME_DIR"]) / f"fuzzel-{display}.lock"
+    try:
+        with lock.open("rb") as handle:
+            for _ in range(50):
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    time.sleep(0.02)
+    except FileNotFoundError:
+        pass
+
+
+def field(clear, username):
+    password, _, metadata = clear.partition(b"\n")
+    if not username:
+        return password
+    for line in metadata.split(b"\n"):
+        key, sep, value = line.partition(b": ")
+        if sep and key in (b"username", b"login"):
+            return value
+        if sep and key == b"username-json":
+            text = json.loads(value)
+            return text.encode() if isinstance(text, str) else b""
+    return b""
+
+
+def main():
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if not os.environ.get("WAYLAND_DISPLAY") or not os.environ.get("XDG_RUNTIME_DIR"):
+        return 1
+    choices = entries()
+    if not choices:
+        notice("No password entries found.")
+        return 1
+    wait_for_launcher()
+    result = subprocess.run(MENU, capture_output=True,
+                            input="".join(label + "\n" for label, _ in choices).encode())
+    index = result.stdout.strip()
+    if result.returncode == 2:
+        return 0
+    if result.returncode not in (0, 10) or not re.fullmatch(rb"[0-9]{1,9}", index):
+        return 1
+    if int(index) >= len(choices):
+        return 1
+
+    # Keep the selected site and all credential fields out of command arguments.
+    path = choices[int(index)][1]
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as entry:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+            return 1
+        decrypted = subprocess.run(
+            [RAGE, "-d", "-i", BASE / "identities"], stdin=entry, capture_output=True,
+            env=dict(
+                os.environ,
+                PINENTRY_PROGRAM=os.environ.get("PINENTRY_PROGRAM") or str(Path.home() / ".local/bin/pinentry-bemenu-wrap"),
+                BEMENU_OPTS=os.environ.get("BEMENU_OPTS") or DEFAULT_BEMENU_OPTS,
+            ),
+            timeout=120,
+        )
+    if decrypted.returncode or not decrypted.stdout:
+        notice("Unlock cancelled or entry unavailable.")
+        return 1
+    username = result.returncode == 10
+    value = field(decrypted.stdout, username)
+    del decrypted
+    if not value:
+        notice("No username saved." if username else "No password saved.")
+        return 1
+    # End only our own clipboard owner. Never read, restore, or clear a newer copy.
+    try:
+        subprocess.run(
+            ["/usr/bin/wl-copy", "--foreground", "--sensitive", "--type", "text/plain;charset=utf-8"],
+            input=value, capture_output=True, check=True, timeout=TTL,
+        )
+    except subprocess.TimeoutExpired:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        notice("Could not complete the selection. Try again.")
+        raise SystemExit(1)

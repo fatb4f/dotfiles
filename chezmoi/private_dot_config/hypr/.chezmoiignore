@@ -1,0 +1,6 @@
+# Defer to DMS only for a locally selected, unchanged startup file.
+{{ $dms := index . "dmsHyprlandSHA256" }}
+{{ $entry := joinPath .chezmoi.destDir ".config/hypr/hyprland.lua" }}
+{{ if and $dms (stat $entry) (eq (sha256sum (include $entry)) $dms) }}
+hyprland.lua
+{{ end }}

@@ -1,0 +1,76 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
+APP2UNIT="${HOME}/.local/bin/app2unit"
+WEZTERM="/usr/bin/wezterm"
+FUZZEL="/usr/bin/fuzzel"
+
+case "${1:-}" in
+--in-pane)
+	shift
+	if [ "$#" -lt 2 ]; then
+		printf 'usage: %s --in-pane <pane_id|-> <cmd> [args...]\n' "$SELF" >&2
+		exit 2
+	fi
+	pane_id="$1"
+	shift
+	if [ -n "$pane_id" ] && [ "$pane_id" != "-" ]; then
+		exec "$WEZTERM" cli --no-auto-start split-pane --pane-id "$pane_id" -- "$@"
+	fi
+	exec "$APP2UNIT" -s a -- "$WEZTERM" start -- "$@"
+	;;
+--detach)
+	shift
+	if [ "$#" -lt 1 ]; then
+		printf 'usage: %s --detach <cmd> [args...]\n' "$SELF" >&2
+		exit 2
+	fi
+	# Prevent double-wrapping when Fuzzel prefixes --terminal with --launch-prefix.
+	if [ "${1:-}" = "$SELF" ] && [ "${2:-}" = "--in-pane" ]; then
+		exec "$@"
+	fi
+	exec "$APP2UNIT" -s a -- "$@" </dev/null >/dev/null 2>&1
+	;;
+esac
+
+pane_id="${WEZTERM_PANE:-}"
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	--pane-id)
+		if [ "$#" -lt 2 ]; then
+			printf 'fuzzel-pane: --pane-id requires an argument\n' >&2
+			exit 2
+		fi
+		pane_id="$2"
+		shift 2
+		;;
+	--pane-id=*)
+		pane_id="${1#--pane-id=}"
+		shift
+		;;
+	--)
+		shift
+		break
+		;;
+	-h | --help)
+		printf 'usage: %s [--pane-id <id>]\n' "$SELF"
+		exit 0
+		;;
+	*)
+		printf 'fuzzel-pane: unexpected argument: %s\n' "$1" >&2
+		exit 2
+		;;
+	esac
+done
+
+if [ -n "$pane_id" ] && [[ ! "$pane_id" =~ ^[0-9]+$ ]]; then
+	printf 'fuzzel-pane: invalid pane id: %s\n' "$pane_id" >&2
+	exit 2
+fi
+
+terminal_pane="${pane_id:--}"
+exec "$FUZZEL" \
+	--launch-prefix="${SELF} --detach" \
+	--terminal="${SELF} --in-pane ${terminal_pane}" \
+	"$@"
