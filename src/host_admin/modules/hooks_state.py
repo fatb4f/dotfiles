@@ -46,7 +46,9 @@ NodeName = Literal[
 GateName = Literal["lint", "precommit", "pr", "review", "merge", "prune"]
 
 _LINT_RE = re.compile(r"\b(?:cue\s+fmt|ruff\s+check|stylua\s+--check|selene|lint)\b")
-_PRECOMMIT_RE = re.compile(r"\bpre-commit\s+run\b")
+_PRECOMMIT_RE = re.compile(
+    r"\b(?:pre-commit\s+run|cue\s+vet\b|pytest\b|tree/check\.py\b|deploy\.py\s+--check\b)"
+)
 _COMMIT_RE = re.compile(r"\bgit\s+commit\b")
 _PUSH_MAIN_RE = re.compile(r"\bgit\s+push\b.*\b(?:origin\s+)?(?:HEAD:)?(?:refs/heads/)?main\b")
 _PR_CREATE_RE = re.compile(r"\bgh\s+pr\s+create\b")
@@ -742,7 +744,8 @@ class HookStateHandler:
         tool_name = tool_call.get("name") if isinstance(tool_call.get("name"), str) else ""
         args = tool_call.get("args") if isinstance(tool_call.get("args"), dict) else {}
         command = args.get("CommandLine") if isinstance(args.get("CommandLine"), str) else ""
-        error = payload.get("error") if isinstance(payload.get("error"), str) else None
+        raw_err = payload.get("error")
+        error = raw_err if isinstance(raw_err, str) and raw_err.strip() else None
         cwd = self._workspace_cwd(payload)
         artifact_dir = self._artifact_dir(payload)
         history_path = artifact_dir / HISTORY_FILENAME

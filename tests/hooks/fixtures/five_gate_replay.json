@@ -1,0 +1,236 @@
+{
+  "conversationId": "conv-replay-5gate",
+  "prNumber": 42,
+  "steps": [
+    {
+      "id": "pre-commit-before-lint",
+      "event": "PreToolUse",
+      "expectedDecision": "deny",
+      "expectedReasonContains": "lint gate",
+      "expectedNode": "LintNode",
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git commit -m \"feat: attempt before lint\""
+          }
+        }
+      }
+    },
+    {
+      "id": "post-lint-ok",
+      "event": "PostToolUse",
+      "expectedNode": "PreCommitNode",
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": "",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "cue fmt --check --files .admin/contracts/hooks"
+          }
+        }
+      }
+    },
+    {
+      "id": "pre-commit-before-precommit",
+      "event": "PreToolUse",
+      "expectedDecision": "deny",
+      "expectedReasonContains": "pre-commit gate",
+      "expectedNode": "PreCommitNode",
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git commit -m \"feat: attempt before precommit\""
+          }
+        }
+      }
+    },
+    {
+      "id": "post-precommit-ok",
+      "event": "PostToolUse",
+      "expectedNode": "PRNode",
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "cue vet -c ./.admin/contracts/hooks"
+          }
+        }
+      }
+    },
+    {
+      "id": "pre-commit-allowed",
+      "event": "PreToolUse",
+      "expectedDecision": "allow",
+      "expectedNode": "PRNode",
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git commit -m \"feat: gated commit\""
+          }
+        }
+      }
+    },
+    {
+      "id": "post-pr-create",
+      "event": "PostToolUse",
+      "expectedNode": "ReviewLoopNode",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gh pr create --fill"
+          }
+        }
+      }
+    },
+    {
+      "id": "pre-merge-blocked-unapproved",
+      "event": "PreToolUse",
+      "expectedDecision": "deny",
+      "expectedReasonContains": "review approval required",
+      "expectedNode": "ReviewLoopNode",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gh pr merge 42 --squash"
+          }
+        }
+      }
+    },
+    {
+      "id": "post-review-edit-regression",
+      "event": "PostToolUse",
+      "expectedNode": "LintNode",
+      "expectedPrNumber": 42,
+      "expectedLintOk": false,
+      "expectedPrecommitOk": false,
+      "expectedReviewApproved": false,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolResponse": "ok",
+        "extraFutureField": {
+          "nested": true
+        },
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "README.md"
+          }
+        }
+      }
+    },
+    {
+      "id": "post-relint-ok",
+      "event": "PostToolUse",
+      "expectedNode": "PreCommitNode",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "cue fmt --check --files .admin/contracts/hooks"
+          }
+        }
+      }
+    },
+    {
+      "id": "post-reprecommit-skips-pr-node",
+      "event": "PostToolUse",
+      "expectedNode": "ReviewLoopNode",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "pytest -q"
+          }
+        }
+      }
+    },
+    {
+      "id": "post-review-approve",
+      "event": "PostToolUse",
+      "expectedNode": "MergeGateNode",
+      "expectedPrNumber": 42,
+      "expectedReviewApproved": true,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gh pr review 42 --approve"
+          }
+        }
+      }
+    },
+    {
+      "id": "pre-merge-allowed",
+      "event": "PreToolUse",
+      "expectedDecision": "allow",
+      "expectedNode": "MergeGateNode",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gh pr merge 42 --squash"
+          }
+        }
+      }
+    },
+    {
+      "id": "post-merge-ok",
+      "event": "PostToolUse",
+      "expectedNode": "PruneNode",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gh pr merge 42 --squash"
+          }
+        }
+      }
+    },
+    {
+      "id": "post-prune-ok",
+      "event": "PostToolUse",
+      "expectedNode": "End",
+      "expectedPrNumber": 42,
+      "payload": {
+        "conversationId": "conv-replay-5gate",
+        "error": null,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git branch -d host-unification/phase-4-wave-c"
+          }
+        }
+      }
+    }
+  ]
+}
