@@ -14,10 +14,13 @@ _GATED_COMMAND_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bgit\s+commit\b"),
     re.compile(r"\bgit\s+push\b"),
     re.compile(r"\bgit\s+pull\b"),
-    re.compile(r"\bgit\s+branch\s+-[dD]\b"),
+    re.compile(r"\bgit\s+branch\s+-[dD]\b|\bgit\s+worktree\s+remove\b"),
     re.compile(r"\bgh\s+pr\s+create\b"),
+    re.compile(r"\bgh\s+pr\s+review\b.*--approve\b|\breview-approve\b"),
     re.compile(r"\bgh\s+pr\s+merge\b"),
-    re.compile(r"\bpre-commit\s+run\b"),
+    re.compile(
+        r"\b(?:pre-commit\s+run|cue\s+vet\b|pytest\b|tree/check\.py\b|deploy\.py\s+--check\b)"
+    ),
     re.compile(r"\b(?:cue\s+fmt|ruff\s+check|stylua\s+--check|selene|lint)\b"),
 )
 

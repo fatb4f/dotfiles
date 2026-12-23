@@ -239,3 +239,53 @@ def test_telemetry_metric_projection_closed_attributes(tmp_path: Path) -> None:
     for point in snapshot["points"]:
         assert set(point["attributes"].keys()) == allowed_keys
         assert point["value"] > 0
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "pre-commit run --all-files",
+        "cue vet -c ./.admin/contracts/hooks",
+        ".venv/bin/pytest tests/hooks -v",
+        "python3 -IB .admin/contracts/tree/check.py --index",
+        "python3 -IB .admin/contracts/projector/deploy.py --check",
+    ],
+)
+def test_precommit_gate_accepts_repo_verification_commands(tmp_path: Path, cmd: str) -> None:
+    from host_admin.modules.hooks_protocol import is_gated_command
+
+    assert is_gated_command(cmd) is True
+    handler = HookStateHandler(
+        fingerprint_fn=lambda _cwd: FP_A,
+        head_fn=lambda _cwd: HEAD_1,
+    )
+    handler.handle_post_tool_use(_payload(tmp_path, command="cue fmt --check"))
+    handler.handle_post_tool_use(_payload(tmp_path, command=cmd))
+    st = derive_state(_read_history(tmp_path))
+    assert st.lint_ok is True
+    assert st.precommit_ok is True
+    assert st.current_node == "PRNode"
+
+
+def test_post_tool_empty_string_error_advances_and_nonempty_blocks(tmp_path: Path) -> None:
+    handler = HookStateHandler(
+        fingerprint_fn=lambda _cwd: FP_A,
+        head_fn=lambda _cwd: HEAD_1,
+    )
+    handler.handle_post_tool_use(_payload(tmp_path, command="cue fmt --check", error=""))
+    st = derive_state(_read_history(tmp_path))
+    assert st.lint_ok is True
+    assert st.current_node == "PreCommitNode"
+
+    handler.handle_post_tool_use(_payload(tmp_path, command="pytest -q", error="   "))
+    st = derive_state(_read_history(tmp_path))
+    assert st.precommit_ok is True
+    assert st.current_node == "PRNode"
+
+    # Non-empty error must still block advancement.
+    other = tmp_path / "blocked"
+    other.mkdir()
+    handler.handle_post_tool_use(_payload(other, command="cue fmt --check", error="exit status 1"))
+    st_blocked = derive_state(_read_history(other))
+    assert st_blocked.lint_ok is False
+    assert st_blocked.current_node == "LintNode"
