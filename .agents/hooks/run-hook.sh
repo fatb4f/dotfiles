@@ -8,6 +8,13 @@ if [ -x "../.venv/bin/host-admin" ]; then
     exec ../.venv/bin/host-admin hooks handle "$@"
 fi
 
+# Secondary git worktrees do not have their own .venv; fall back to the common repo root.
+if common_dir="$(git rev-parse --git-common-dir 2>/dev/null)"; then
+    if [ -x "${common_dir}/../.venv/bin/host-admin" ]; then
+        exec "${common_dir}/../.venv/bin/host-admin" hooks handle "$@"
+    fi
+fi
+
 event=""
 prev=""
 for arg in "$@"; do
