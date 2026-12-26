@@ -54,5 +54,7 @@ The percentage resize prefix is active for two seconds. Horizontal directions us
 |---|---|
 | `Mod+p` | Open the Passage password picker (`passage-fuzzel`). |
 | `Mod+s` | Enter the `system` modal layer (connectivity and audio menus/TUIs; `Escape` exits). |
-| `Mod+Shift+h` | Send the active WezTerm pane or window to `eDP-1` (internal display). |
-| `Mod+Shift+l` | Send the active WezTerm pane or window to `HDMI-A-1` (external display). |
+| `Mod+h` | Focus `eDP-1` (internal display) and move the pointer to it. |
+| `Mod+l` | Focus `HDMI-A-1` (external display) and move the pointer to it. |
+| `Mod+Shift+h` | Send the active WezTerm pane or window to `eDP-1` (internal display), following focus and moving the pointer. |
+| `Mod+Shift+l` | Send the active WezTerm pane or window to `HDMI-A-1` (external display), following focus and moving the pointer. |

@@ -1094,16 +1094,30 @@ weztermBindings: #WeztermBindings & {
 				},
 				{
 					key:    "h"
+					mods:   "MOD"
+					label:  "Mod+h"
+					action: "Focus `eDP-1` (internal display) and move the pointer to it."
+					source: "compositor"
+				},
+				{
+					key:    "l"
+					mods:   "MOD"
+					label:  "Mod+l"
+					action: "Focus `HDMI-A-1` (external display) and move the pointer to it."
+					source: "compositor"
+				},
+				{
+					key:    "h"
 					mods:   "MOD|SHIFT"
 					label:  "Mod+Shift+h"
-					action: "Send the active WezTerm pane or window to `eDP-1` (internal display)."
+					action: "Send the active WezTerm pane or window to `eDP-1` (internal display), following focus and moving the pointer."
 					source: "compositor"
 				},
 				{
 					key:    "l"
 					mods:   "MOD|SHIFT"
 					label:  "Mod+Shift+l"
-					action: "Send the active WezTerm pane or window to `HDMI-A-1` (external display)."
+					action: "Send the active WezTerm pane or window to `HDMI-A-1` (external display), following focus and moving the pointer."
 					source: "compositor"
 				},
 			]
