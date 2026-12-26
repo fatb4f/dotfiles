@@ -11,9 +11,13 @@ vet:
     for pkg in .admin/contracts/*/; do
         if compgen -G "${pkg}*.cue" >/dev/null; then
             {{cue}} vet -c "./${pkg%/}"
+            if [ "${pkg%/}" != ".admin/contracts/foundation" ]; then
+                {{cue}} eval --out json "./${pkg%/}" >/dev/null
+            fi
         fi
         if [ -d "${pkg}fixtures/positive" ]; then
             {{cue}} vet -c "./${pkg}fixtures/positive"
+            {{cue}} eval --out json "./${pkg}fixtures/positive" >/dev/null
         fi
     done
     neg_count=0
@@ -48,3 +52,6 @@ check:
 
 deploy:
     python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --apply --retire-zsh
+
+agy-check:
+    python3 -I .admin/contracts/agy/check_live.py --cue {{cue}}
