@@ -57,7 +57,7 @@ assertionCatalog: #ContractPropertyCatalog & {
 		"bemenu.no-invalid-wayland-flags": {
 			description:      "BEMENU_OPTS forbids -m focused (matches 0 wl_outputs on Wayland), -c (unexposed width_factor), and -B/-R/-W (rejected by pinentry-bemenu popt)."
 			targetDefinition: "#BemenuOptsValue"
-			preconditions:    ["pinentry-bemenu 0.14.0 renders via bemenu-renderer-wayland.so on Pinnacle."]
+			preconditions:    ["pinentry-bemenu 0.14.0 renders via bemenu-renderer-wayland.so on a Wayland compositor."]
 			mutationClass:    "invalid-wayland-bemenu-flag"
 			preservedTerms:   ["waylandBackend"]
 			changedTerms:     ["bemenuOpts"]
