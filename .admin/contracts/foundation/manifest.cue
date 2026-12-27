@@ -23,6 +23,7 @@ import "list"
 	artifacts:      [...#Artifact]
 	writefs:        #WriteFS
 	actionCatalog?: #ActionCatalog
+	bindsDoc?:      string & !=""
 })
 
 #ManifestFn: func(items: [...#Artifact]) -> #Manifest

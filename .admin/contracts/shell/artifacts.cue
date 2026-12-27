@@ -24,8 +24,7 @@ _bashProfileContents: """
 			"${CARGO_HOME:-${_xdg_data}/cargo}/bin" \\
 			"$_gobin" \\
 			"${BUN_INSTALL:-$HOME/.cache/.bun}/bin" \\
-			"${npm_config_prefix:-${_xdg_data}/npm}/bin" \\
-			"${CODEX_BIN:-${_xdg_data}/codex/bin}"; do
+			"${npm_config_prefix:-${_xdg_data}/npm}/bin"; do
 			[ -n "$_entry" ] || continue
 			case ":${_prefix}:" in
 				*":${_entry}:"*) continue ;;
@@ -191,8 +190,7 @@ _bashrcContents: """
 			"${CARGO_HOME:-${_xdg_data}/cargo}/bin" \\
 			"$_gobin" \\
 			"${BUN_INSTALL:-$HOME/.cache/.bun}/bin" \\
-			"${npm_config_prefix:-${_xdg_data}/npm}/bin" \\
-			"${CODEX_BIN:-${_xdg_data}/codex/bin}"; do
+			"${npm_config_prefix:-${_xdg_data}/npm}/bin"; do
 			[ -n "$_entry" ] || continue
 			case ":${_prefix}:" in
 				*":${_entry}:"*) continue ;;
@@ -441,10 +439,6 @@ _fishEnvContents: #"""
 		if set -q npm_config_prefix; and test -n "$npm_config_prefix"
 			set npm_prefix "$npm_config_prefix"
 		end
-		set -l codex_bin "$xdg_data/codex/bin"
-		if set -q CODEX_BIN; and test -n "$CODEX_BIN"
-			set codex_bin "$CODEX_BIN"
-		end
 
 		set -l entries \
 			"$xdg_bin" \
@@ -452,8 +446,7 @@ _fishEnvContents: #"""
 			"$cargo_home/bin" \
 			"$gobin" \
 			"$bun_install/bin" \
-			"$npm_prefix/bin" \
-			"$codex_bin"
+			"$npm_prefix/bin"
 
 		set -l prefix
 		for entry in $entries
@@ -536,13 +529,15 @@ _fishNamedDirsContents: """
 
 	if set -q DOTS_SOURCE_DIR; and test -n "$DOTS_SOURCE_DIR"
 		set -g dots "$DOTS_SOURCE_DIR"
-		set -g hypr "$DOTS_SOURCE_DIR/private_dot_config/hypr"
-		set -g fish "$DOTS_SOURCE_DIR/private_dot_config/fish"
-		set -g units "$DOTS_SOURCE_DIR/private_dot_config/systemd/user"
-		set -g nvim "$DOTS_SOURCE_DIR/private_dot_config/nvim"
-		set -g lvim "$DOTS_SOURCE_DIR/private_dot_config/nvim/lua"
-		set -g yazi "$DOTS_SOURCE_DIR/private_dot_config/yazi"
+	else
+		set -g dots "$HOME/src/dotfiles"
 	end
+
+	set -g contracts "$dots/.admin/contracts"
+	set -g editors "$dots/editors"
+	set -g nvim "$dots/editors/nvim"
+	set -g lvim "$dots/editors/nvim/lua"
+	set -g helix "$dots/editors/helix"
 
 	"""
 

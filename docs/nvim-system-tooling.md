@@ -1,56 +1,58 @@
 # Neovim System Tooling
 
-LazyVim manages Neovim plugins. Language tools are installed outside Neovim.
+LazyVim manages Neovim plugins (`mason.nvim` is disabled in `editors/nvim/lua/plugins/system-tooling.lua`). Language servers, linters, and formatters are installed outside Neovim on the host.
 
-## Go
+## Shell Environment
 
-Arch Linux package:
+Bash login startup (`.bash_profile`, `.bashrc`) and Fish (`~/.config/fish/conf.d/00-env.fish`) load `environment.d` variables and keep `GOBIN` (`${XDG_DATA_HOME:-$HOME/.local/share}/go/bin`) and `~/.local/bin` on `PATH`.
 
-```bash
-sudo pacman -S --needed golangci-lint
-```
+## Active Neovim Language Servers & Formatters
 
-Go-installed tools:
+### CUE (pinned `v0.18.1`, `@experiment(functions)`)
+
+`editors/nvim/lua/plugins/lang-cue.lua` invokes `~/.local/share/go/bin/cue` for both `cue lsp serve` and `nvim-lint`:
 
 ```bash
 export GOBIN="${GOBIN:-${XDG_DATA_HOME:-$HOME/.local/share}/go/bin}"
 mkdir -p "$GOBIN"
+go install cuelang.org/go/cmd/cue@v0.18.1
+cue version
+```
 
+### Python (`uv`, `ruff`, `ty`)
+
+`editors/nvim/lua/plugins/lang-python.lua` launches `ruff` and `ty` via `uv` and uses `uv.nvim` (`uv run --frozen --no-sync python`):
+
+```bash
+uv --version
+```
+
+### Lua (`stylua`, `selene`)
+
+Configuration files live directly at `editors/nvim/.stylua.toml`, `editors/nvim/.selene.toml`, and `editors/nvim/.luarc.json`.
+
+### Bash (`bashls`)
+
+`editors/nvim/lua/plugins/system-tooling.lua` runs `bash-language-server` via `bunx --bun --no-install`:
+
+```bash
+bun add -g bash-language-server
+```
+
+### Go (`gopls`)
+
+`gopls` is configured with `mason = false` in `editors/nvim/lua/plugins/system-tooling.lua`:
+
+```bash
+export GOBIN="${GOBIN:-${XDG_DATA_HOME:-$HOME/.local/share}/go/bin}"
+mkdir -p "$GOBIN"
 go install golang.org/x/tools/gopls@latest
-go install github.com/go-delve/delve/cmd/dlv@latest
-go install mvdan.cc/gofumpt@latest
-go install golang.org/x/tools/cmd/goimports@latest
 ```
 
-The zsh environment exports `GOBIN`, defaulting to
-`${XDG_DATA_HOME:-$HOME/.local/share}/go/bin`, and adds the same directory to
-`PATH`.
+## Optional Host-Level Tooling
 
-## Rust
+Additional CLI formatters/linters not directly pinned by `editors/nvim/lua/plugins/`:
 
-```bash
-rustup component add rust-analyzer rustfmt clippy
-```
-
-## CUE
-
-```bash
-go install cuelang.org/go/cmd/cue@latest
-```
-
-## Bun-managed Tools
-
-```bash
-bun add -g bash-language-server prettier
-```
-
-## CodeCompanion ACP
-
-```bash
-npm config set prefix "${XDG_DATA_HOME:-$HOME/.local/share}/npm"
-npm install -g @agentclientprotocol/codex-acp
-codex-acp --version
-```
-
-The configured npm prefix's `bin` directory is on `PATH`. Validate the full
-Neovim integration with `:checkhealth codecompanion`.
+- **Go**: `sudo pacman -S --needed golangci-lint` and `go install github.com/go-delve/delve/cmd/dlv@latest mvdan.cc/gofumpt@latest golang.org/x/tools/cmd/goimports@latest`
+- **Rust**: `rustup component add rust-analyzer rustfmt clippy`
+- **Web/Docs**: `bun add -g prettier`

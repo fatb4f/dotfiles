@@ -29,4 +29,5 @@ manifest: foundation.BuildManifest(_artifacts) & {
 		}
 		modalEntries: connectivity.exportedModalEntries
 	}
+	bindsDoc: wezterm.renderedBindsDoc
 }

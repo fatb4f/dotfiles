@@ -1,4 +1,5 @@
-cue := "/home/_404/.local/share/go/bin/cue"
+export CUE_BIN := env_var_or_default("CUE_BIN", `command -v cue 2>/dev/null || printf '%s/.local/share/go/bin/cue' "$HOME"`)
+cue := CUE_BIN
 
 tree:
     python3 -I .admin/contracts/tree/check.py --cue {{cue}}
@@ -8,10 +9,10 @@ vet:
     set -euo pipefail
     mapfile -t cue_files < <(find .admin/contracts -name '*.cue' | sort)
     {{cue}} fmt --check --files "${cue_files[@]}"
-    for pkg in .admin/contracts/*/; do
+    for pkg in .admin/contracts/*/ .admin/contracts/*/modules/ .admin/contracts/agy/swarm/ .admin/contracts/implementation/schema/; do
         if compgen -G "${pkg}*.cue" >/dev/null; then
             {{cue}} vet -c "./${pkg%/}"
-            if [ "${pkg%/}" != ".admin/contracts/foundation" ]; then
+            if [ "${pkg%/}" != ".admin/contracts/foundation" ] && [ "${pkg%/}" != ".admin/contracts/implementation/schema" ]; then
                 {{cue}} eval --out json "./${pkg%/}" >/dev/null
             fi
         fi
@@ -39,13 +40,25 @@ vet:
         if a["relPath"] in (".local/bin/app2unit", ".local/bin/fuzzel-pane"):
             (out / pathlib.Path(a["relPath"]).name).write_text(a["contents"], encoding="utf-8")
     ' "$tmpdir"
+    {{cue}} export ./.admin/contracts/wezterm -e 'artifacts' | python3 -I -c '
+    import json, pathlib, sys
+    out = pathlib.Path(sys.argv[1])
+    for a in json.load(sys.stdin):
+        if a["relPath"] == ".local/bin/term-git-mcp":
+            (out / pathlib.Path(a["relPath"]).name).write_text(a["contents"], encoding="utf-8")
+    ' "$tmpdir"
     dash -n "$tmpdir/app2unit"
     shellcheck -s dash "$tmpdir/app2unit"
     bash -n "$tmpdir/fuzzel-pane"
     shellcheck "$tmpdir/fuzzel-pane"
+    dash -n "$tmpdir/term-git-mcp"
+    shellcheck "$tmpdir/term-git-mcp"
 
 build:
     python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --build
+
+check-generated:
+    python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --check-generated
 
 check:
     python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --check
@@ -55,3 +68,20 @@ deploy:
 
 agy-check:
     python3 -I .admin/contracts/agy/check_live.py --cue {{cue}}
+
+tree-test:
+    python3 -I -m unittest discover -s .admin/contracts/tree -p 'test_*.py' -v
+
+hooks-check:
+    python3 -B .admin/contracts/hooks/scripts/project.py
+
+template-check:
+    python3 -B .admin/contracts/template/scripts/check.py
+
+schema-check:
+    python3 -B .admin/contracts/implementation/schema/check.py
+
+test-hooks:
+    uv run --frozen --group test pytest tests/hooks -v
+
+ci: tree vet tree-test hooks-check template-check schema-check check-generated test-hooks

@@ -14,6 +14,7 @@ import "dotfiles.local/admin/.admin/contracts/session/modules"
 #MutationClass:              modules.#MutationClass
 #SessionContract:            modules.#SessionContract
 #SystemdSliceDropin:         modules.#SystemdSliceDropin
+#SystemdUserService:         modules.#SystemdUserService
 #VerifyFuzzelPaneDispatch:   modules.#VerifyFuzzelPaneDispatch
 #VerifyFuzzelPaneDispatchFn: modules.#VerifyFuzzelPaneDispatchFn
 artifacts:                   modules.artifacts

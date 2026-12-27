@@ -1,6 +1,6 @@
-# WezTerm Bindings
+# WezTerm & Pinnacle Bindings
 
-This is the effective WezTerm binding set for workspace, window, tab, and pane management. It includes the configured bindings and relevant WezTerm defaults that remain active.
+This is the effective WezTerm and Pinnacle compositor binding set for workspace, window, tab, pane, and system-layer management. It includes configured bindings, active WezTerm defaults, and CUE-derived compositor external actions.
 
 ## sessionizer/window
 
@@ -35,6 +35,7 @@ This is the effective WezTerm binding set for workspace, window, tab, and pane m
 
 | Binding | Action |
 |---|---|
+| `Shift+Enter` | Send `Ctrl+j` to the active pane. |
 | `Ctrl+Shift+S` | Split right, launching the configured shell. |
 | `Ctrl+Shift+D` | Split down, launching the configured shell. |
 | `Ctrl+Shift+Z` | Toggle zoom for the active pane. |
@@ -48,13 +49,28 @@ This is the effective WezTerm binding set for workspace, window, tab, and pane m
 
 The percentage resize prefix is active for two seconds. Horizontal directions use the pane's column count; vertical directions use its visible row count. An unrecognized follow-up key cancels the pending resize.
 
-## desktop/compositor
+## desktop/compositor (Pinnacle)
 
 | Binding | Action |
 |---|---|
-| `Mod+p` | Open the Passage password picker (`passage-fuzzel`). |
+| `Mod+p` | Pick a password from Passage (`passage-fuzzel`). |
 | `Mod+s` | Enter the `system` modal layer (connectivity and audio menus/TUIs; `Escape` exits). |
 | `Mod+h` | Focus `eDP-1` (internal display) and move the pointer to it. |
 | `Mod+l` | Focus `HDMI-A-1` (external display) and move the pointer to it. |
 | `Mod+Shift+h` | Send the active WezTerm pane or window to `eDP-1` (internal display), following focus and moving the pointer. |
 | `Mod+Shift+l` | Send the active WezTerm pane or window to `HDMI-A-1` (external display), following focus and moving the pointer. |
+
+## compositor/system (Pinnacle `system` layer)
+
+| Binding | Action |
+|---|---|
+| `w` | Wi-Fi quick menu. |
+| `Shift+w` | Wi-Fi TUI (impala). |
+| `b` | Bluetooth quick menu. |
+| `Shift+b` | Bluetooth TUI (bluetui). |
+| `a` | Audio quick menu. |
+| `Shift+a` | Audio mixer TUI (wiremix). |
+| `v` | WireGuard VPN TUI. |
+| `Escape` | Exit the `system` modal layer. |
+
+Press `Mod+s` to enter the Pinnacle `system` layer, then press one of the keys above.

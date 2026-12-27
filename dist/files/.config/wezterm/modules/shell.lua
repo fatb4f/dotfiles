@@ -30,9 +30,7 @@ function M.login_shell_cmd()
 end
 
 function M.titled_cmd(title, cmd)
-	return M.shell_cmd(
-		"wezterm cli set-tab-title " .. string.format("%q", title) .. " >/dev/null 2>&1; exec " .. cmd
-	)
+	return M.shell_cmd("wezterm cli set-tab-title " .. string.format("%q", title) .. " >/dev/null 2>&1; exec " .. cmd)
 end
 
 return M

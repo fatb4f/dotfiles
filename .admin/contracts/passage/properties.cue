@@ -32,7 +32,7 @@ package passage
 assertionCatalog: #ContractPropertyCatalog & {
 	schema: "dotfiles.passage.properties.v1"
 	properties: {
-		"secret-boundary.no-chezmoi-secret-sync": {
+		"secret-boundary.no-managed-secret-sync": {
 			description:      "Secret-bearing store and identity artifacts remain local at 0600/0700 and never sync into managed dotfiles artifacts."
 			targetDefinition: "#ManagedFile"
 			preconditions:    ["Artifact has containsSecrets == true."]
@@ -41,7 +41,7 @@ assertionCatalog: #ContractPropertyCatalog & {
 			changedTerms:     ["syncRequired", "mode"]
 			expectedResult:   "reject"
 			rejectionCode:    "secret-boundary.artifact-sync-forbidden"
-			negativeFixture:  "fixtures/negative/secret-synced-to-chezmoi"
+			negativeFixture:  "fixtures/negative/secret-synced-to-managed"
 		}
 		"env-d.no-unsupported-shell-or-unit-syntax": {
 			description:      "environment.d assignments obey Fish 00-env.fish and environment.d(5): no double quotes, command substitutions, or %h/%u unit specifiers."
