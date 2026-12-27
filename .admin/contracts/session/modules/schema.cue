@@ -49,6 +49,20 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 	rendered: "[Desktop Entry]\nType=\(type)\nName=\(name)\nHidden=true\n"
 })
 
+#SystemdUserService: close({
+	relPath:     foundation.#TargetRelPath & =~"^\\.config/systemd/user/[A-Za-z0-9@._-]+\\.service$"
+	description: foundation.#NonEmptyLine
+	execStart:   foundation.#NonEmptyLine
+	wantedBy:    string & =~"^[A-Za-z0-9@._-]+\\.target$"
+	rendered: string &
+		=~"(?m)^\\[Unit\\]$" &
+		=~"(?m)^Description=.+$" &
+		=~"(?m)^\\[Service\\]$" &
+		=~"(?m)^ExecStart=/usr/bin/" &
+		=~"(?m)^\\[Install\\]$" &
+		=~"(?m)^WantedBy=[A-Za-z0-9@._-]+\\.target$"
+})
+
 #FuzzelPaneWrapper: close({
 	inPaneSplitCommand: string &
 		!~"app2unit|\\$APP2UNIT|uwsm-app" &
@@ -91,4 +105,5 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 	backgroundSlice: #SystemdSliceDropin
 	maskedDaemon:    #MaskSymlink
 	iwgtkOverride:   #AutostartOverride
+	ignoreLidSwitch: #SystemdUserService
 })

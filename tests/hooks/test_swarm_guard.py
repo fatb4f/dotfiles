@@ -14,8 +14,8 @@ DOTFILES_REPO = Path(__file__).resolve().parents[2]
 SWARM_GUARD = DOTFILES_REPO / ".agents" / "hooks" / "swarm_guard.py"
 ENROLLED_REPOS = {
     "dotfiles": DOTFILES_REPO,
-    "pinnacle-desktop": Path("/home/_404/src/pinnacle-desktop"),
-    "ivac": Path("/home/_404/src/ivac"),
+    "pinnacle-desktop": DOTFILES_REPO.parent / "pinnacle-desktop",
+    "ivac": DOTFILES_REPO.parent / "ivac",
 }
 
 
@@ -51,51 +51,56 @@ def _run_guard(
     return proc.returncode, json.loads(out_lines[0]), proc.stderr
 
 
-def test_enrolled_repos_hooks_json_valid_and_no_dead_files(tmp_path: Path) -> None:
-    for target_id, repo in ENROLLED_REPOS.items():
-        agents_dir = repo / ".agents"
-        hooks_path = agents_dir / "hooks.json"
-        guard_path = agents_dir / "hooks" / "swarm_guard.py"
-        plugins_path = agents_dir / "plugins.json"
+@pytest.mark.parametrize(("target_id", "repo"), list(ENROLLED_REPOS.items()))
+def test_enrolled_repos_hooks_json_valid_and_no_dead_files(
+    tmp_path: Path, target_id: str, repo: Path
+) -> None:
+    if target_id != "dotfiles" and not repo.is_dir():
+        pytest.skip(f"sibling repository not present: {repo}")
 
-        assert hooks_path.is_file(), f"missing {hooks_path}"
-        assert guard_path.is_file() and os.access(guard_path, os.X_OK), f"missing executable {guard_path}"
-        assert not plugins_path.exists(), f"dead plugins.json still present: {plugins_path}"
+    agents_dir = repo / ".agents"
+    hooks_path = agents_dir / "hooks.json"
+    guard_path = agents_dir / "hooks" / "swarm_guard.py"
+    plugins_path = agents_dir / "plugins.json"
 
-        data = json.loads(hooks_path.read_text(encoding="utf-8"))
-        assert "swarm-output-trimmer" not in data
-        assert "swarm-model-and-step-gate" in data
-        assert "swarm-fanout-and-read-gate" in data
-        assert "swarm-ledger-stop" in data
-        if target_id == "dotfiles":
-            assert "workflow-gate" in data
-        else:
-            assert "workflow-gate" not in data
+    assert hooks_path.is_file(), f"missing {hooks_path}"
+    assert guard_path.is_file() and os.access(guard_path, os.X_OK), f"missing executable {guard_path}"
+    assert not plugins_path.exists(), f"dead plugins.json still present: {plugins_path}"
 
-        # Execute every swarm_guard command from cwd=.agents/ exactly as Antigravity does.
-        for hook_name, spec in data.items():
-            if not hook_name.startswith("swarm-"):
-                continue
-            for event_name, entries in spec.items():
-                handlers = (
-                    [h for group in entries for h in group["hooks"]]
-                    if event_name in ("PreToolUse", "PostToolUse")
-                    else entries
+    data = json.loads(hooks_path.read_text(encoding="utf-8"))
+    assert "swarm-output-trimmer" not in data
+    assert "swarm-model-and-step-gate" in data
+    assert "swarm-fanout-and-read-gate" in data
+    assert "swarm-ledger-stop" in data
+    if target_id == "dotfiles":
+        assert "workflow-gate" in data
+    else:
+        assert "workflow-gate" not in data
+
+    # Execute every swarm_guard command from cwd=.agents/ exactly as Antigravity does.
+    for hook_name, spec in data.items():
+        if not hook_name.startswith("swarm-"):
+            continue
+        for event_name, entries in spec.items():
+            handlers = (
+                [h for group in entries for h in group["hooks"]]
+                if event_name in ("PreToolUse", "PostToolUse")
+                else entries
+            )
+            for handler in handlers:
+                assert "./hooks/swarm_guard.py" in handler["command"]
+                proc = subprocess.run(
+                    handler["command"],
+                    shell=True,
+                    cwd=agents_dir,
+                    env={**os.environ, "AGY_SWARM_STATE_DIR": str(tmp_path / target_id)},
+                    input=json.dumps({"conversationId": f"smoke-{target_id}"}),
+                    text=True,
+                    capture_output=True,
+                    check=False,
                 )
-                for handler in handlers:
-                    assert "./hooks/swarm_guard.py" in handler["command"]
-                    proc = subprocess.run(
-                        handler["command"],
-                        shell=True,
-                        cwd=agents_dir,
-                        env={**os.environ, "AGY_SWARM_STATE_DIR": str(tmp_path / target_id)},
-                        input=json.dumps({"conversationId": f"smoke-{target_id}"}),
-                        text=True,
-                        capture_output=True,
-                        check=False,
-                    )
-                    assert proc.returncode == 0, f"{target_id} {hook_name} failed: {proc.stderr}"
-                    json.loads(proc.stdout)
+                assert proc.returncode == 0, f"{target_id} {hook_name} failed: {proc.stderr}"
+                json.loads(proc.stdout)
 
 
 @pytest.mark.parametrize(

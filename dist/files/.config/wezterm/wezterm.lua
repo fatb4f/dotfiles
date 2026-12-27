@@ -9,8 +9,6 @@ config.enable_wayland = true
 config.default_prog = shell.interactive_args()
 config.default_workspace = wezterm.home_dir
 
-config.use_fancy_tab_bar = false
-config.hide_tab_bar_if_only_one_tab = false
 config.window_close_confirmation = "NeverPrompt"
 
 config.scrollback_lines = 10000

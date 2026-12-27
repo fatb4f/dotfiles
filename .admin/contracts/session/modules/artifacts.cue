@@ -532,6 +532,20 @@ _fuzzelIni: """
 	cancel=Escape Control+c Control+bracketleft
 	"""
 
+_ignoreLidSwitchService: """
+	[Unit]
+	Description=Ignore laptop lid switch
+	Documentation=man:systemd-inhibit(1)
+
+	[Service]
+	Type=simple
+	ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=ignore-lid-switch.service --why="Keep operations running while the lid is closed" --mode=block /usr/bin/sleep infinity
+	Restart=on-failure
+
+	[Install]
+	WantedBy=default.target
+	"""
+
 sessionContract: #SessionContract & {
 	fuzzel: {
 		launchPrefix:          "app2unit -s a --"
@@ -584,6 +598,13 @@ sessionContract: #SessionContract & {
 		type:    "Application"
 		name:    "iwgtk-indicator"
 		hidden:  true
+	}
+	ignoreLidSwitch: {
+		relPath:     ".config/systemd/user/ignore-lid-switch.service"
+		description: "Ignore laptop lid switch"
+		execStart:   "/usr/bin/systemd-inhibit --what=handle-lid-switch --who=ignore-lid-switch.service --why=\"Keep operations running while the lid is closed\" --mode=block /usr/bin/sleep infinity"
+		wantedBy:    "default.target"
+		rendered:    _ignoreLidSwitchService + "\n"
 	}
 }
 
@@ -650,5 +671,13 @@ artifacts: [...foundation.#Artifact] & [
 		kind:     "file"
 		mode:     "0644"
 		contents: sessionContract.iwgtkOverride.rendered
+	},
+	{
+		id:       "session-ignore-lid-switch"
+		owner:    "session"
+		relPath:  sessionContract.ignoreLidSwitch.relPath
+		kind:     "file"
+		mode:     "0644"
+		contents: sessionContract.ignoreLidSwitch.rendered
 	},
 ]

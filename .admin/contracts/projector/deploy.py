@@ -105,6 +105,11 @@ def validate_manifest(manifest: dict) -> list[dict]:
         if not isinstance(catalog, dict) or catalog.get("schema") != "desktop.external-actions/v1":
             raise ValueError("manifest.actionCatalog must use schema desktop.external-actions/v1")
 
+    if "bindsDoc" in manifest:
+        binds_doc = manifest["bindsDoc"]
+        if not isinstance(binds_doc, str) or not binds_doc:
+            raise ValueError("manifest.bindsDoc must be a non-empty string")
+
     return sorted(normalized, key=lambda item: item["relPath"])
 
 
@@ -149,16 +154,39 @@ def atomic_write_symlink(dest: Path, link_target: str) -> None:
         raise
 
 
-def build(projector_dir: Path, dist_dir: Path, generated_dir: Path, cue_bin: str) -> dict:
+def render_manifest_outputs(manifest: dict, artifacts: list[dict]) -> tuple[bytes, bytes]:
+    checksum_lines: list[str] = []
+    for art in artifacts:
+        if art.get("kind", "file") == "file":
+            data = art["contents"].encode("utf-8")
+            checksum_lines.append(f"{sha256_bytes(data)}  files/{art['relPath']}")
+
+    manifest_out: dict = {"artifacts": artifacts}
+    if "actionCatalog" in manifest:
+        manifest_out["actionCatalog"] = manifest["actionCatalog"]
+    manifest_bytes = (json.dumps(manifest_out, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    checksum_lines.append(f"{sha256_bytes(manifest_bytes)}  manifest.json")
+    checksum_lines.sort(key=lambda line: line.split("  ", 1)[1])
+    sha256sums_bytes = ("\n".join(checksum_lines) + "\n").encode("utf-8")
+    return manifest_bytes, sha256sums_bytes
+
+
+def build(
+    projector_dir: Path,
+    dist_dir: Path,
+    generated_dir: Path,
+    binds_doc: Path,
+    cue_bin: str,
+) -> dict:
     manifest = export_manifest(projector_dir, cue_bin)
     artifacts = validate_manifest(manifest)
+    manifest_bytes, sha256sums_bytes = render_manifest_outputs(manifest, artifacts)
 
     dist_dir.parent.mkdir(parents=True, exist_ok=True)
     tmp_dist = Path(tempfile.mkdtemp(prefix=f".{dist_dir.name}.tmp.", dir=dist_dir.parent))
     try:
         files_root = tmp_dist / "files"
         files_root.mkdir(parents=True, exist_ok=True)
-        checksum_lines: list[str] = []
 
         for art in artifacts:
             rel = art["relPath"]
@@ -169,22 +197,12 @@ def build(projector_dir: Path, dist_dir: Path, generated_dir: Path, cue_bin: str
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(data)
                 os.chmod(dest, mode_int)
-                checksum_lines.append(f"{sha256_bytes(data)}  files/{rel}")
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 os.symlink(art["linkTarget"], dest)
 
-        manifest_out = {
-            "artifacts": artifacts,
-        }
-        if "actionCatalog" in manifest:
-            manifest_out["actionCatalog"] = manifest["actionCatalog"]
-        manifest_bytes = (json.dumps(manifest_out, indent=2, sort_keys=True) + "\n").encode("utf-8")
         (tmp_dist / "manifest.json").write_bytes(manifest_bytes)
-        checksum_lines.append(f"{sha256_bytes(manifest_bytes)}  manifest.json")
-
-        checksum_lines.sort(key=lambda line: line.split("  ", 1)[1])
-        (tmp_dist / "SHA256SUMS").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
+        (tmp_dist / "SHA256SUMS").write_bytes(sha256sums_bytes)
 
         if dist_dir.exists() or dist_dir.is_symlink():
             if dist_dir.is_dir() and not dist_dir.is_symlink():
@@ -203,17 +221,138 @@ def build(projector_dir: Path, dist_dir: Path, generated_dir: Path, cue_bin: str
         shutil.rmtree(tmp_dist, ignore_errors=True)
         raise
 
-    actions_written = False
+    extras: list[str] = []
     if "actionCatalog" in manifest:
         actions_bytes = (json.dumps(manifest["actionCatalog"], indent=2, sort_keys=True) + "\n").encode("utf-8")
         atomic_write_bytes(generated_dir / "actions.json", actions_bytes, 0o644)
-        actions_written = True
+        extras.append(str(generated_dir / "actions.json"))
 
-    print(
-        f"built {len(artifacts)} artifacts into {dist_dir}"
-        + (f" and {generated_dir / 'actions.json'}" if actions_written else "")
-    )
+    if "bindsDoc" in manifest:
+        atomic_write_bytes(binds_doc, manifest["bindsDoc"].encode("utf-8"), 0o644)
+        extras.append(str(binds_doc))
+
+    suffix = f" and {', '.join(extras)}" if extras else ""
+    print(f"built {len(artifacts)} artifacts into {dist_dir}{suffix}")
     return manifest
+
+
+def _check_regular_file(
+    path: Path,
+    expected_bytes: bytes,
+    *,
+    expected_executable: bool | None = None,
+) -> str | None:
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return "missing"
+    if not stat.S_ISREG(st.st_mode):
+        return "expected regular file"
+    if path.read_bytes() != expected_bytes:
+        return "content mismatch"
+    if expected_executable is not None:
+        live_exec = bool(stat.S_IMODE(st.st_mode) & 0o111)
+        if live_exec != expected_executable:
+            want_desc = "executable" if expected_executable else "non-executable"
+            got_desc = "executable" if live_exec else "non-executable"
+            return f"mode mismatch (actual {got_desc}, want {want_desc})"
+    return None
+
+
+def check_generated(
+    projector_dir: Path,
+    dist_dir: Path,
+    generated_dir: Path,
+    binds_doc: Path,
+    cue_bin: str,
+) -> int:
+    manifest = export_manifest(projector_dir, cue_bin)
+    artifacts = validate_manifest(manifest)
+    manifest_bytes, sha256sums_bytes = render_manifest_outputs(manifest, artifacts)
+
+    drifts = 0
+
+    def report(label: str, reason: str | None) -> None:
+        nonlocal drifts
+        if reason is not None:
+            print(f"DRIFT {label}: {reason}")
+            drifts += 1
+
+    allowed_dist_top = {"files", "manifest.json", "SHA256SUMS"}
+    if dist_dir.is_dir() and not dist_dir.is_symlink():
+        for entry in sorted(dist_dir.iterdir(), key=lambda p: p.name):
+            if entry.name not in allowed_dist_top:
+                report(f"dist/{entry.name}", "stray top-level entry in dist/")
+    else:
+        report("dist", "missing directory")
+
+    report("dist/manifest.json", _check_regular_file(dist_dir / "manifest.json", manifest_bytes))
+    report("dist/SHA256SUMS", _check_regular_file(dist_dir / "SHA256SUMS", sha256sums_bytes))
+
+    files_root = dist_dir / "files"
+    expected_rels: set[str] = set()
+    for art in artifacts:
+        rel = art["relPath"]
+        expected_rels.add(rel)
+        staged = files_root / rel
+        if art.get("kind", "file") == "file":
+            expected_exec = bool(int(art["mode"], 8) & 0o111)
+            reason = _check_regular_file(
+                staged,
+                art["contents"].encode("utf-8"),
+                expected_executable=expected_exec,
+            )
+            report(f"dist/files/{rel}", reason)
+        else:
+            try:
+                st = os.lstat(staged)
+            except FileNotFoundError:
+                report(f"dist/files/{rel}", "missing")
+            else:
+                if not stat.S_ISLNK(st.st_mode):
+                    report(f"dist/files/{rel}", "expected symlink")
+                else:
+                    live_link = os.readlink(staged)
+                    want_link = art["linkTarget"]
+                    if live_link != want_link:
+                        report(f"dist/files/{rel}", f"symlink mismatch (actual {live_link!r}, want {want_link!r})")
+
+    expected_dirs: set[str] = set()
+    for rel in expected_rels:
+        parent = Path(rel).parent
+        while parent != Path("."):
+            expected_dirs.add(parent.as_posix())
+            parent = parent.parent
+
+    if files_root.is_dir() and not files_root.is_symlink():
+        for root, dirs, files in os.walk(files_root, followlinks=False):
+            root_path = Path(root)
+            for d in list(dirs):
+                dp = root_path / d
+                rel = dp.relative_to(files_root).as_posix()
+                if dp.is_symlink():
+                    if rel not in expected_rels:
+                        report(f"dist/files/{rel}", "stray extra symlink")
+                    dirs.remove(d)
+                elif rel not in expected_dirs:
+                    report(f"dist/files/{rel}", "stray extra directory")
+            for f in files:
+                fp = root_path / f
+                rel = fp.relative_to(files_root).as_posix()
+                if rel not in expected_rels:
+                    report(f"dist/files/{rel}", "stray extra file")
+    else:
+        report("dist/files", "missing directory")
+
+    if "actionCatalog" in manifest:
+        actions_bytes = (json.dumps(manifest["actionCatalog"], indent=2, sort_keys=True) + "\n").encode("utf-8")
+        report("generated/actions.json", _check_regular_file(generated_dir / "actions.json", actions_bytes))
+
+    if "bindsDoc" in manifest:
+        report("docs/binds.md", _check_regular_file(binds_doc, manifest["bindsDoc"].encode("utf-8")))
+
+    print(f"check-generated summary: {len(artifacts)} artifacts checked, {drifts} drift")
+    return 1 if drifts else 0
 
 
 def load_dist_manifest(dist_dir: Path) -> list[dict]:
@@ -310,12 +449,13 @@ def apply(
     home: Path,
     dist_dir: Path,
     generated_dir: Path,
+    binds_doc: Path,
     state_dir: Path,
     cue_bin: str,
     *,
     retire_zsh: bool = False,
 ) -> int:
-    build(projector_dir, dist_dir, generated_dir, cue_bin)
+    build(projector_dir, dist_dir, generated_dir, binds_doc, cue_bin)
     artifacts = load_dist_manifest(dist_dir)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -378,7 +518,16 @@ def apply(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--build", action="store_true", help="export manifest to dist/ and generated/actions.json")
+    mode.add_argument(
+        "--build",
+        action="store_true",
+        help="export manifest to dist/, generated/actions.json, and docs/binds.md",
+    )
+    mode.add_argument(
+        "--check-generated",
+        action="store_true",
+        help="verify dist/, generated/actions.json, and docs/binds.md match fresh CUE export (read-only)",
+    )
     mode.add_argument("--check", action="store_true", help="compare live $HOME targets against dist/")
     mode.add_argument("--apply", action="store_true", help="build, back up drift, and atomically install to $HOME")
     parser.add_argument("--retire-zsh", action="store_true", help="back up and remove retired zsh tombstones")
@@ -387,6 +536,12 @@ def main() -> int:
     parser.add_argument("--home", type=Path, default=Path.home(), help="target home directory")
     parser.add_argument("--dist", type=Path, default=REPO_ROOT / "dist", help="staging directory")
     parser.add_argument("--generated", type=Path, default=REPO_ROOT / "generated", help="generated outputs directory")
+    parser.add_argument(
+        "--binds-doc",
+        type=Path,
+        default=REPO_ROOT / "docs" / "binds.md",
+        help="generated bindings Markdown document path",
+    )
     parser.add_argument(
         "--state",
         type=Path,
@@ -397,8 +552,10 @@ def main() -> int:
 
     try:
         if args.build:
-            build(args.projector, args.dist, args.generated, resolve_cue(args.cue))
+            build(args.projector, args.dist, args.generated, args.binds_doc, resolve_cue(args.cue))
             return 0
+        if args.check_generated:
+            return check_generated(args.projector, args.dist, args.generated, args.binds_doc, resolve_cue(args.cue))
         if args.check:
             return check(args.home, args.dist, retire_zsh=args.retire_zsh)
         return apply(
@@ -406,6 +563,7 @@ def main() -> int:
             args.home,
             args.dist,
             args.generated,
+            args.binds_doc,
             args.state,
             resolve_cue(args.cue),
             retire_zsh=args.retire_zsh,

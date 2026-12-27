@@ -30,7 +30,7 @@ artifacts: [...foundation.#Artifact] & [
 	},
 ]
 
-exportedLayers: ["system"]
+exportedLayers: connectivityContract.exportedLayers
 
 exportedActions: {
 	WifiMenu: foundation.#ActionExport & {

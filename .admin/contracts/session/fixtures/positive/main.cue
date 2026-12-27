@@ -93,6 +93,26 @@ valid: session.#SessionContract & {
 		name:    "iwgtk-indicator"
 		hidden:  true
 	}
+	ignoreLidSwitch: {
+		relPath:     ".config/systemd/user/ignore-lid-switch.service"
+		description: "Ignore laptop lid switch"
+		execStart:   "/usr/bin/systemd-inhibit --what=handle-lid-switch --who=ignore-lid-switch.service --why=\"Keep operations running while the lid is closed\" --mode=block /usr/bin/sleep infinity"
+		wantedBy:    "default.target"
+		rendered: """
+			[Unit]
+			Description=Ignore laptop lid switch
+			Documentation=man:systemd-inhibit(1)
+
+			[Service]
+			Type=simple
+			ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=ignore-lid-switch.service --why="Keep operations running while the lid is closed" --mode=block /usr/bin/sleep infinity
+			Restart=on-failure
+
+			[Install]
+			WantedBy=default.target
+
+			"""
+	}
 }
 
 validDispatchCheck: session.#VerifyFuzzelPaneDispatch(candidate: valid.fuzzelPane) & {

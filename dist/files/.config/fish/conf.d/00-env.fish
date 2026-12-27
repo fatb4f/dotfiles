@@ -218,10 +218,6 @@ function __dotfiles_env_path
 	if set -q npm_config_prefix; and test -n "$npm_config_prefix"
 		set npm_prefix "$npm_config_prefix"
 	end
-	set -l codex_bin "$xdg_data/codex/bin"
-	if set -q CODEX_BIN; and test -n "$CODEX_BIN"
-		set codex_bin "$CODEX_BIN"
-	end
 
 	set -l entries \
 		"$xdg_bin" \
@@ -229,8 +225,7 @@ function __dotfiles_env_path
 		"$cargo_home/bin" \
 		"$gobin" \
 		"$bun_install/bin" \
-		"$npm_prefix/bin" \
-		"$codex_bin"
+		"$npm_prefix/bin"
 
 	set -l prefix
 	for entry in $entries

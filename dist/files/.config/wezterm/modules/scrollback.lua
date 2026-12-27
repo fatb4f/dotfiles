@@ -17,7 +17,7 @@ wezterm.on("open-scrollback-in-nvim", function(window, pane)
 	window:perform_action(
 		act.SpawnCommandInNewWindow({
 			args = {
-				os.getenv("EDITOR") or "nvim",
+				"nvim",
 				name,
 				"-c",
 				"setlocal buftype=nofile bufhidden=wipe noswapfile",

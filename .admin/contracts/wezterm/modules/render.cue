@@ -36,6 +36,6 @@ _renderBindsDoc: func(doc: #WeztermBindings) -> string: strings.Join([
 	"# \(doc.title)",
 	doc.intro,
 	for s in doc.sections {#RenderBindSection(s)},
-], "\n\n")
+], "\n\n") + "\n"
 
 #RenderBindsDoc: #RenderBindsDocFn & _renderBindsDoc
