@@ -9,7 +9,6 @@ import "dotfiles.local/admin/.admin/contracts/hooks/modules"
 #CommandLineGuard:        modules.#CommandLineGuard
 #CommonInput:             modules.#CommonInput
 #Decision:                modules.#Decision
-#DefaultSwarmGuardPolicy: modules.#DefaultSwarmGuardPolicy
 #Entry:                   modules.#Entry
 #EvidencePolicy:          modules.#EvidencePolicy
 #Gates:                   modules.#Gates
@@ -35,9 +34,6 @@ import "dotfiles.local/admin/.admin/contracts/hooks/modules"
 #Projection:              modules.#Projection
 #SHA256:                  modules.#SHA256
 #Sample:                  modules.#Sample
-#SwarmGuardPolicy:        modules.#SwarmGuardPolicy
-#SwarmGuardTarget:        modules.#SwarmGuardTarget
-#SwarmHooksManifest:      modules.#SwarmHooksManifest
 #ToolCall:                modules.#ToolCall
 #ToolHookGroup:           modules.#ToolHookGroup
 #Transition:              modules.#Transition
@@ -46,5 +42,4 @@ import "dotfiles.local/admin/.admin/contracts/hooks/modules"
 contract:                 modules.contract
 inventory:                modules.inventory
 manifest:                 modules.manifest
-swarmTargets:             modules.swarmTargets
 telemetry:                modules.telemetry

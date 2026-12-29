@@ -541,6 +541,21 @@ _fishNamedDirsContents: """
 
 	"""
 
+_envSshAgentContents: """
+	SSH_AUTH_SOCK=${SSH_AUTH_SOCK:-${XDG_RUNTIME_DIR}/ssh-agent.socket}
+
+	"""
+
+_fishSshAgentContents: """
+	# Ensure fish inherits the systemd --user ssh-agent socket even before a fresh login.
+	if not set -q SSH_AUTH_SOCK; or test -z "$SSH_AUTH_SOCK"
+		if set -q XDG_RUNTIME_DIR; and test -S "$XDG_RUNTIME_DIR/ssh-agent.socket"
+			set -gx SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/ssh-agent.socket"
+		end
+	end
+
+	"""
+
 _fishConfigContents: """
 	# ~/.config/fish/config.fish
 	status is-interactive; or return
@@ -734,6 +749,22 @@ _shellSet: #ShellArtifactSet & {
 			kind:     "file"
 			mode:     "0644"
 			contents: _fishNamedDirsContents
+		},
+		{
+			id:       "env-ssh-agent"
+			owner:    "shell"
+			relPath:  ".config/environment.d/15_ssh_agent.conf"
+			kind:     "file"
+			mode:     "0644"
+			contents: _envSshAgentContents
+		},
+		{
+			id:       "fish-conf-ssh-agent"
+			owner:    "shell"
+			relPath:  ".config/fish/conf.d/15-ssh-agent.fish"
+			kind:     "file"
+			mode:     "0644"
+			contents: _fishSshAgentContents
 		},
 		{
 			id:       "fish-config"

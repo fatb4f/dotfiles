@@ -7,7 +7,7 @@ These instructions govern all work in this repository.
 ```text
 .admin/contracts/ (CUE v0.18.1 schemas, properties, fixtures)
   -> projected outputs (dist/, generated/actions.json, docs/binds.md,
-                        .agents/hooks.json, .agents/hooks/swarm_guard.py,
+                        .agents/hooks.json,
                         src/host_admin/modules/hooks_models.py,
                         .admin/contracts/hooks/build/telemetry/*.yaml)
   -> runtime adapters (.admin/contracts/projector/deploy.py, src/host_admin/)
@@ -28,15 +28,15 @@ Enforced by `.admin/contracts/tree/main.cue` and `just tree`:
 
 ## Swarm & Hook Governance
 
-Enforced by `.admin/contracts/agy/swarm/profile.cue` and `.admin/contracts/hooks/`:
+Enforced by the `agy-admin` plugin (`.agents/plugins.json`), `.admin/contracts/agy/swarm/profile.cue`, and `.admin/contracts/hooks/`:
 
 - **Single writer per worktree**: `maxConcurrentWritersPerWorktree: 1` (never run overlapping writers on the same worktree).
-- **Swarm & turn limits**: `maxSubagents: 3`, `maxTurnInvocations: 25`, `maxSwarmSteps: 80`.
-- **Blocked models**: `claude-opus` and `claude-sonnet` variants are denied by `swarm_guard.py`.
+- **Swarm & turn limits**: `maxSubagents: 3`, `maxTurnInvocations: 25`, `maxSwarmSteps: 80` (enforced by `agy-admin`).
+- **Blocked models**: `claude-opus` and `claude-sonnet` variants are denied by `agy-admin`.
 - **Blocked roles**: `monitor`, `poller`, and `watcher` subagent roles/names are denied.
 - **Bounded reads**: unbounded `read_file` calls on text files over 32 KiB are automatically capped to 300 lines.
 - **Workflow gate FSM**: `src/host_admin` enforces the 6-gate progression `lint -> precommit -> pr -> review -> merge -> prune` via `.agents/hooks.json` and `.agents/hooks/run-hook.sh` (which resolves `.venv/bin/host-admin` with git worktree fallback and fails closed on `PreToolUse`).
-- **Hook projection**: `.admin/contracts/hooks/scripts/project.py` checks/projects `.agents/hooks.json`, `.agents/hooks/swarm_guard.py`, `src/host_admin/modules/hooks_models.py`, and Weaver telemetry YAML.
+- **Hook projection**: `.admin/contracts/hooks/scripts/project.py` checks/projects `.agents/hooks.json` (`workflow-gate`), `src/host_admin/modules/hooks_models.py`, and Weaver telemetry YAML.
 
 ## Change & Qualification Gate
 

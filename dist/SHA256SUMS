@@ -2,10 +2,12 @@
 ea06d2d7f5780cd3c90d07fa233f98f1e574400c8e565bdd2dd6576263e07f21  files/.bashrc
 946bdea0f5302de13184889ce88737ec3cc624bf49be4b3c1c92db2432acdcd0  files/.config/autostart/iwgtk-indicator.desktop
 915d7f337058eafa0c0a2247801c043f537e2f700652a562c6c9a0cd848446b1  files/.config/environment.d/10_session_slices.conf
+faa1c8813bde1d18a8b8b008883bfecdf699eddbdb1de8bb382333c3ba23d417  files/.config/environment.d/15_ssh_agent.conf
 1b1a396968f8a29759e4195eb508b12eb7bfb9f74f362ace6fa170deb860b359  files/.config/environment.d/20_passage.conf
 a78efc78819deef6be45435226550f65218d8cddc150de7464969346494d3e05  files/.config/environment.d/pinentry.conf
 16849d1f0b926dc76c8a17fe79f4322156535a9a0f346e92a90908d925fd940c  files/.config/fish/conf.d/00-env.fish
 05033478a9a93d47d833e368f858bcb2e0a1fecac084db5fbebc42e3a92be3df  files/.config/fish/conf.d/10-named-dirs.fish
+3a4ca703de5e503758d9db95303f4fc699ef27fe5ebfc65a0faa26e500b2dff9  files/.config/fish/conf.d/15-ssh-agent.fish
 c691889db798ef4b17911767fc673d01f49626e47e760a77504dae87adf8db9e  files/.config/fish/config.fish
 cf1c8a171a7327b3f8d44cbde0de08909ed38abdd20661a3fc9e84f90885774c  files/.config/fish/functions/br.fish
 cf56658469a070dcccbcdbd0073076382c1a130db7dd983b5011f8245ce42fec  files/.config/fish/functions/fish_prompt.fish
@@ -39,4 +41,4 @@ b4c1e30ff0e79d4bb30e14eca0ec6829387f5e7b6f9260f24ca09ecbc416e4f8  files/.local/b
 804032b3d21be5da4def40843ab75330656871f4aff73de6b20eec67b0cfc59c  files/.local/share/applications/passage-fuzzel.desktop
 5bd820197a331c550126d2cf97a79ec310905e87f3c80b3bf5a7a48f6ad490b4  files/.local/share/applications/tui-wireguard.desktop
 45d90be33dae9af4a597176ceb4c013118bddf6a27995dfd5cbfd8458d9be84a  files/.mozilla/native-messaging-hosts/com.github.browserpass.native.json
-88f17deaaf69fc2083c0bc210b66637f1c24a0accf8e5855989b0c54970e5058  manifest.json
+533f6fb5c855580bc7000949a69e167acceb4efefaa10835797f06b29b2595c9  manifest.json

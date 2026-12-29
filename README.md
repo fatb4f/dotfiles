@@ -9,7 +9,7 @@ Contract-driven personal dotfiles and host-administration repository powered by 
   ├── projector/deploy.py ──▶ dist/ (files/, manifest.json, SHA256SUMS)
   │                       ├──▶ generated/actions.json
   │                       └──▶ docs/binds.md
-  └── hooks/scripts/project.py ──▶ .agents/hooks.json & swarm_guard.py
+  └── hooks/scripts/project.py ──▶ .agents/hooks.json (workflow-gate)
                                ├──▶ src/host_admin/modules/hooks_models.py
                                └──▶ .admin/contracts/hooks/build/telemetry/*.yaml
 ```
@@ -28,8 +28,8 @@ Contract-driven personal dotfiles and host-administration repository powered by 
 | `docs/` | Generated bindings reference (`binds.md`) and workflow/tooling docs |
 | `editors/` | Plain tracked editor reference configs (`editors/nvim/`, `editors/helix/`) |
 | `src/host_admin/` | Python `host-admin` workflow-gate hook runner (`uv`-managed) |
-| `tests/hooks/` | Pytest unit, FSM replay, and `swarm_guard` test suite |
-| `.agents/` | Projected Antigravity hooks (`hooks.json`, `hooks/swarm_guard.py`, `hooks/run-hook.sh`) |
+| `tests/hooks/` | Pytest unit, dispatcher, and FSM replay test suite |
+| `.agents/` | Antigravity plugin import (`plugins.json`) and projected `workflow-gate` hooks (`hooks.json`, `hooks/run-hook.sh`) |
 | `cue.mod/` | CUE module root (`dotfiles.local/admin@v0`) |
 | `justfile` | Operator CLI for validation, builds, checks, tests, and deployment |
 | `.github/workflows/` | Offline CI workflow (`cue-contracts.yml`) mirroring `just ci` |
@@ -61,19 +61,12 @@ uv sync --frozen --group test
 | `just agy-check` | Read-only drift check comparing live Antigravity settings against `.admin/contracts/agy` |
 | `just deploy` | Build, back up live drift to `~/.local/state/dotfiles/backups/<UTC>/`, atomically install to `$HOME`, and retire legacy zsh tombstones |
 | `just tree-test` | Run unit tests for `.admin/contracts/tree/check.py` |
-| `just hooks-check` | Verify CUE hook projections (`.agents/hooks.json`, `swarm_guard.py`, `hooks_models.py`, Weaver YAML) |
+| `just hooks-check` | Verify CUE hook projections (`.agents/hooks.json`, `hooks_models.py`, Weaver YAML) |
 | `just template-check` | Run `.admin/contracts/template` positive and adversarial checks |
 | `just schema-check` | Run `.admin/contracts/implementation/schema` positive and adversarial checks |
 | `just test-hooks` | Run `uv run --frozen --group test pytest tests/hooks -v` |
 
-Cross-repository hook projection (for enrolled sibling repositories):
-
-```bash
-python3 -B .admin/contracts/hooks/scripts/project.py \
-  --target pinnacle-desktop \
-  --dest-repo ../pinnacle-desktop \
-  --write
-```
+Swarm, model, step, read, and command guardrails are provided by the `agy-admin` Antigravity plugin imported via `.agents/plugins.json`.
 
 ## Deployment & Backup Model
 

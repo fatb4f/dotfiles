@@ -109,4 +109,4 @@ validMetricProjection: hooks.#HooksMetricProjection & {
 
 validInternalTimeout: 8 & hooks.#InternalTimeout(10)
 
-validSwarmTargets: hooks.swarmTargets
+validManifest: hooks.manifest

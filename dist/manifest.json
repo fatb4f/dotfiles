@@ -198,6 +198,14 @@
       "relPath": ".config/environment.d/10_session_slices.conf"
     },
     {
+      "contents": "SSH_AUTH_SOCK=${SSH_AUTH_SOCK:-${XDG_RUNTIME_DIR}/ssh-agent.socket}\n",
+      "id": "env-ssh-agent",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/environment.d/15_ssh_agent.conf"
+    },
+    {
       "contents": "PASSAGE_AGE=${PASSAGE_AGE:-/usr/bin/rage}\nPASSAGE_DIR=${PASSAGE_DIR:-${HOME}/.passage/store}\nPASSAGE_IDENTITIES_FILE=${PASSAGE_IDENTITIES_FILE:-${HOME}/.passage/identities}\nPASSAGE_EXTENSIONS_DIR=${PASSAGE_EXTENSIONS_DIR:-${HOME}/.passage/extensions}\nPASSWORD_STORE_CLIP_TIME=${PASSWORD_STORE_CLIP_TIME:-15}\n",
       "id": "envd-passage",
       "kind": "file",
@@ -228,6 +236,14 @@
       "mode": "0644",
       "owner": "shell",
       "relPath": ".config/fish/conf.d/10-named-dirs.fish"
+    },
+    {
+      "contents": "# Ensure fish inherits the systemd --user ssh-agent socket even before a fresh login.\nif not set -q SSH_AUTH_SOCK; or test -z \"$SSH_AUTH_SOCK\"\n\tif set -q XDG_RUNTIME_DIR; and test -S \"$XDG_RUNTIME_DIR/ssh-agent.socket\"\n\t\tset -gx SSH_AUTH_SOCK \"$XDG_RUNTIME_DIR/ssh-agent.socket\"\n\tend\nend\n",
+      "id": "fish-conf-ssh-agent",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/fish/conf.d/15-ssh-agent.fish"
     },
     {
       "contents": "# ~/.config/fish/config.fish\nstatus is-interactive; or return\n\nfish_vi_key_bindings\n\nif command -q direnv\n\tdirenv hook fish | source\nend\n\nif command -q zoxide\n\tif not set -q _ZO_DATA_DIR; or test -z \"$_ZO_DATA_DIR\"\n\t\tset -l xdg_state \"$HOME/.local/state\"\n\t\tif set -q XDG_STATE_HOME; and test -n \"$XDG_STATE_HOME\"\n\t\t\tset xdg_state \"$XDG_STATE_HOME\"\n\t\tend\n\t\tset -gx _ZO_DATA_DIR \"$xdg_state/zoxide\"\n\tend\n\tset -gx _ZO_FZF_OPTS \"--height=45% --min-height=15 --layout=reverse --border=rounded --info=inline --prompt=zi\u276f --pointer=\u25b6 --marker=\u2713 --scheme=path\"\n\tzoxide init fish | source\nend\n",
