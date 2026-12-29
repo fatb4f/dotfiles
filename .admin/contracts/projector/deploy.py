@@ -19,6 +19,21 @@ REPO_ROOT = HERE.parents[2]
 
 ALLOWED_MODES = {"0600", "0644", "0700", "0755"}
 ZSH_TOMBSTONES = (".zshenv", ".zprofile", ".config/zsh")
+RETIRED_XDG_TOMBSTONES = (
+    ".local/state/zsh",
+    ".cache/zsh",
+    ".config/role-workflow.md",
+    ".cache/dotfiles-context-graph",
+)
+STRICT_OWNED_DIRS = (
+    ".config/autostart",
+    ".config/fish",
+    ".config/fuzzel",
+    ".config/pinentry",
+    ".config/wezterm",
+)
+STRICT_OWNED_IGNORED_FILES = (".config/fish/fish_variables",)
+STRICT_OWNED_IGNORED_EMPTY_DIRS = (".config/fish/completions",)
 FORBIDDEN_PREFIXES = (
     ".config/nvim",
     ".config/helix",
@@ -429,6 +444,69 @@ def check(home: Path, dist_dir: Path, *, retire_zsh: bool = False) -> int:
     return 1 if drifts else 0
 
 
+def check_orphans(home: Path, dist_dir: Path) -> int:
+    artifacts = load_dist_manifest(dist_dir)
+    expected_rels = {art["relPath"] for art in artifacts}
+    expected_dirs: set[str] = set()
+    for rel in expected_rels:
+        parent = Path(rel).parent
+        while parent != Path("."):
+            expected_dirs.add(parent.as_posix())
+            parent = parent.parent
+
+    orphans = 0
+
+    def report(rel: str, reason: str) -> None:
+        nonlocal orphans
+        print(f"ORPHAN {rel}: {reason}")
+        orphans += 1
+
+    for owned_dir in STRICT_OWNED_DIRS:
+        root_dir = home / owned_dir
+        try:
+            root_st = os.lstat(root_dir)
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(root_st.st_mode) or not stat.S_ISDIR(root_st.st_mode):
+            report(owned_dir, "expected managed directory")
+            continue
+
+        for root, dirs, files in os.walk(root_dir, followlinks=False):
+            dirs.sort()
+            files.sort()
+            root_path = Path(root)
+            for d in list(dirs):
+                dp = root_path / d
+                rel = dp.relative_to(home).as_posix()
+                if dp.is_symlink():
+                    if rel not in expected_rels:
+                        report(rel, "unmanaged symlink in managed directory")
+                    dirs.remove(d)
+                elif rel not in expected_dirs:
+                    if rel in STRICT_OWNED_IGNORED_EMPTY_DIRS and not any(dp.iterdir()):
+                        dirs.remove(d)
+                        continue
+                    report(rel, "unmanaged directory in managed directory")
+                    dirs.remove(d)
+            for f in files:
+                fp = root_path / f
+                rel = fp.relative_to(home).as_posix()
+                if rel in expected_rels or rel in STRICT_OWNED_IGNORED_FILES:
+                    continue
+                kind = "unmanaged symlink" if fp.is_symlink() else "unmanaged file"
+                report(rel, f"{kind} in managed directory")
+
+    for rel in ZSH_TOMBSTONES + RETIRED_XDG_TOMBSTONES:
+        try:
+            os.lstat(home / rel)
+        except FileNotFoundError:
+            continue
+        report(rel, "retired tombstone present")
+
+    print(f"check-orphans summary: {len(STRICT_OWNED_DIRS)} strict dirs audited, {orphans} orphan")
+    return 1 if orphans else 0
+
+
 def backup_path(src: Path, backup_root: Path, rel_path: str) -> Path:
     backup_root.mkdir(parents=True, exist_ok=True)
     os.chmod(backup_root, 0o700)
@@ -529,6 +607,11 @@ def main() -> int:
         help="verify dist/, generated/actions.json, and docs/binds.md match fresh CUE export (read-only)",
     )
     mode.add_argument("--check", action="store_true", help="compare live $HOME targets against dist/")
+    mode.add_argument(
+        "--check-orphans",
+        action="store_true",
+        help="audit strictly-owned managed directories and retired tombstones for stale leftovers (read-only)",
+    )
     mode.add_argument("--apply", action="store_true", help="build, back up drift, and atomically install to $HOME")
     parser.add_argument("--retire-zsh", action="store_true", help="back up and remove retired zsh tombstones")
     parser.add_argument("--cue", default=None, help="CUE executable (defaults to $CUE_BIN or cue on PATH)")
@@ -558,6 +641,8 @@ def main() -> int:
             return check_generated(args.projector, args.dist, args.generated, args.binds_doc, resolve_cue(args.cue))
         if args.check:
             return check(args.home, args.dist, retire_zsh=args.retire_zsh)
+        if args.check_orphans:
+            return check_orphans(args.home, args.dist)
         return apply(
             args.projector,
             args.home,
