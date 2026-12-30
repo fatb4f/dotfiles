@@ -22,12 +22,11 @@ package swarm
 		projector:           ".admin/contracts/projector"
 		tree:                ".admin/contracts/tree"
 		domains:             ["session", "shell", "wezterm", "passage", "connectivity"]
-		compositors:         ["hyprland", "pinnacle"]
+		compositors:         ["pinnacle"]
 		actionCatalogSchema: "desktop.external-actions/v1"
 	}
 	execution: {
 		deploymentMode:                  "cue-projector-atomic"
-		chezmoiRole:                     "legacy-migration-only"
 		dryRunDefault:                   true
 		requireBackupOnApply:            true
 		automaticDeletion:               false
@@ -43,7 +42,7 @@ package swarm
 		implementer: {
 			sandbox: "workspace-write"
 			owns:    ["domain-contracts", "wezterm-projection", "compositor-projection", "projector-adapter"]
-			forbid:  ["direct-home-mutation-without-backup", "secret-in-git", "chezmoi-secret-sync"]
+			forbid:  ["direct-home-mutation-without-backup", "secret-in-git", "managed-secret-sync"]
 		}
 		verifier: {
 			sandbox: "read-only"
@@ -59,11 +58,6 @@ package swarm
 			requireCleanDistBuild: true
 			requireSha256Sums:     true
 		}
-	}
-	plugins: {
-		marketplace:     ".agents/plugins/marketplace.json"
-		active:          ["agent-context-resolver", "code-intel"]
-		profilerSubtree: ".codex/codex-profile"
 	}
 	privacy: {
 		forbidInGit: ["passage-secrets", "local-state", "rollout-transcripts", "hardcoded-user-home-paths"]

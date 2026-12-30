@@ -16,14 +16,13 @@ def touch(path: Path, contents: str = "") -> None:
 
 
 class TreeCheckTest(unittest.TestCase):
-    def test_clean_tree_passes_and_codex_is_excluded(self) -> None:
+    def test_clean_tree_passes_and_excluded_dirs_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             touch(root / "cue.mod" / "module.cue", 'module: "dotfiles.local/admin@v0"\n')
             touch(root / ".admin" / "contracts" / "session" / "main.cue", "package session\n")
             touch(root / ".admin" / "contracts" / "session" / "fixtures" / "negative" / "x" / "a.cue", "package x\n")
-            touch(root / ".codex" / "legacy" / "schema.cue", "package legacy\n")
-            touch(root / ".github" / "contracts" / "ci.cue", "package ci\n")
+            touch(root / ".venv" / "lib" / "ignored.cue", "package ignored\n")
             touch(root / "dist" / "ignored.cue", "package ignored\n")
             self.assertEqual(check.check(root), 0)
 
@@ -39,6 +38,12 @@ class TreeCheckTest(unittest.TestCase):
             touch(root / "misc" / "bad.cue", "package bad\n")
             self.assertNotEqual(check.check(root), 0)
 
+    def test_stray_cue_in_github_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            touch(root / ".github" / "contracts" / "ci.cue", "package ci\n")
+            self.assertNotEqual(check.check(root), 0)
+
     def test_cue_directly_under_admin_contracts_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -52,31 +57,35 @@ class TreeCheckTest(unittest.TestCase):
             touch(root / "cue.mod" / "extra.cue", "package extra\n")
             self.assertNotEqual(check.check(root), 0)
 
-    def test_forbidden_pinnacle_chezmoi_dir_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            touch(root / "chezmoi" / "private_dot_config" / "private_pinnacle-desktop" / "private_desktop.lua", "")
-            self.assertNotEqual(check.check(root), 0)
-
-    def test_forbidden_mullvad_chezmoi_dir_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            touch(root / "chezmoi" / "private_dot_mullvad-browser" / "host.json", "{}\n")
-            self.assertNotEqual(check.check(root), 0)
+    def test_forbidden_top_level_retired_dirs_rejected(self) -> None:
+        for rel in (
+            Path("chezmoi") / "dot_bashrc",
+            Path("shell-wrap") / "README.md",
+            Path(".codex") / "legacy" / "schema.cue",
+        ):
+            with self.subTest(rel=str(rel)), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                touch(root / rel, "")
+                self.assertNotEqual(check.check(root), 0)
 
     def test_git_index_mode_detects_forbidden_and_allows_clean(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            subprocess.check_call(["git", "init", "-q"], cwd=root)
-            touch(root / "cue.mod" / "module.cue", 'module: "dotfiles.local/admin@v0"\n')
-            touch(root / ".admin" / "contracts" / "foundation" / "types.cue", "package foundation\n")
-            touch(root / ".codex" / "old.cue", "package old\n")
-            subprocess.check_call(["git", "add", "."], cwd=root)
-            self.assertEqual(check.check(root, index=True), 0)
+        for rel in (
+            Path("chezmoi") / "dot_bashrc",
+            Path("shell-wrap") / "README.md",
+            Path(".codex") / "old.cue",
+        ):
+            with self.subTest(rel=str(rel)), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                subprocess.check_call(["git", "init", "-q"], cwd=root)
+                touch(root / "cue.mod" / "module.cue", 'module: "dotfiles.local/admin@v0"\n')
+                touch(root / ".admin" / "contracts" / "foundation" / "types.cue", "package foundation\n")
+                touch(root / "dist" / "ignored.cue", "package ignored\n")
+                subprocess.check_call(["git", "add", "."], cwd=root)
+                self.assertEqual(check.check(root, index=True), 0)
 
-            touch(root / "chezmoi" / "private_dot_config" / "private_pinnacle-desktop" / "a.lua", "")
-            subprocess.check_call(["git", "add", "."], cwd=root)
-            self.assertNotEqual(check.check(root, index=True), 0)
+                touch(root / rel, "")
+                subprocess.check_call(["git", "add", "."], cwd=root)
+                self.assertNotEqual(check.check(root, index=True), 0)
 
 
 if __name__ == "__main__":

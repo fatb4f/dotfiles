@@ -40,4 +40,23 @@ inventory: #Inventory & {
 	}]
 }
 
-manifest: #HooksManifest & swarmTargets.dotfiles.manifest
+manifest: #HooksManifest & {
+	"workflow-gate": {
+		PreToolUse: [{
+			matcher: "run_command"
+			hooks: [{
+				type:    "command"
+				command: "./hooks/run-hook.sh --event PreToolUse"
+				timeout: 10
+			}]
+		}]
+		PostToolUse: [{
+			matcher: "write_file|edit_file|run_command"
+			hooks: [{
+				type:    "command"
+				command: "./hooks/run-hook.sh --event PostToolUse"
+				timeout: 10
+			}]
+		}]
+	}
+}

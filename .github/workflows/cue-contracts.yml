@@ -9,78 +9,42 @@ permissions:
   contents: read
 
 jobs:
-  git-committed-snapshot:
+  ci:
     runs-on: ubuntu-latest
 
     env:
-      CUE_REVISION: 806821e40fae070318600a264d311517e596353b
-      GO_VERSION: "1.26.5"
+      CUE_VERSION: v0.18.1
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pinned Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
-
-      - name: Install pinned CUE and jq
+      - name: Install pinned CUE
         run: |
-          go install cuelang.org/go/cmd/cue@${CUE_REVISION}
-          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/cue-lang/cue/releases/download/${CUE_VERSION}/cue_${CUE_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C "$HOME/.local/bin" cue
+          chmod +x "$HOME/.local/bin/cue"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/cue" version
+
+      - name: Setup uv and Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.14.0"
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Setup just
+        uses: extractions/setup-just@v2
+
+      - name: Install dash and shellcheck
+        run: |
           sudo apt-get update
-          sudo apt-get install -y jq
+          sudo apt-get install -y dash shellcheck
 
-      - name: Print hydrator tool versions
-        run: |
-          go version
-          cue version
-          jq --version
+      - name: Sync test environment
+        run: uv sync --frozen --group test
 
-      - name: Run committed Git snapshot hydrator qualification
-        env:
-          CONTEXT_GIT_QUALIFICATION_DIR: ${{ runner.temp }}/context-git-hydrator-qualification
-        run: |
-          set -o pipefail
-          bash .github/scripts/context-git-hydrator-test.sh 2>&1 | tee "$RUNNER_TEMP/context-git-hydrator-qualification.log"
-
-      - name: Upload committed snapshot qualification log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: context-git-hydrator-qualification
-          path: ${{ runner.temp }}/context-git-hydrator-qualification.log
-          if-no-files-found: error
-
-      - name: Upload committed snapshot qualification reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: context-git-hydrator-reports
-          path: ${{ runner.temp }}/context-git-hydrator-qualification
-          if-no-files-found: error
-
-      - name: Run Git index and worktree overlay qualification
-        env:
-          CONTEXT_GIT_OVERLAY_QUALIFICATION_DIR: ${{ runner.temp }}/context-git-overlay-qualification
-        run: |
-          set -o pipefail
-          bash .github/scripts/context-git-overlay-test.sh 2>&1 | tee "$RUNNER_TEMP/context-git-overlay-qualification.log"
-
-      - name: Upload Git overlay qualification log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: context-git-overlay-qualification
-          path: ${{ runner.temp }}/context-git-overlay-qualification.log
-          if-no-files-found: error
-
-      - name: Upload Git overlay qualification reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: context-git-overlay-reports
-          path: ${{ runner.temp }}/context-git-overlay-qualification
-          if-no-files-found: error
+      - name: Run offline CI gate
+        run: just ci

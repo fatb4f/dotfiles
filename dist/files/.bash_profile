@@ -19,8 +19,7 @@ _dotfiles_path_prepend() {
 		"${CARGO_HOME:-${_xdg_data}/cargo}/bin" \
 		"$_gobin" \
 		"${BUN_INSTALL:-$HOME/.cache/.bun}/bin" \
-		"${npm_config_prefix:-${_xdg_data}/npm}/bin" \
-		"${CODEX_BIN:-${_xdg_data}/codex/bin}"; do
+		"${npm_config_prefix:-${_xdg_data}/npm}/bin"; do
 		[ -n "$_entry" ] || continue
 		case ":${_prefix}:" in
 			*":${_entry}:"*) continue ;;

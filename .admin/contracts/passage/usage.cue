@@ -211,7 +211,7 @@ usageContract: #UsageContract & {
 			inputs:          ["entry relative path without .age suffix", "identity passphrase via pinentry-bemenu-wrap (or pinentry-curses over SSH)"]
 			expectedOutcome: "Line-1 password copied to clipboard and cleared after PASSWORD_STORE_CLIP_TIME=15s without stdout plaintext."
 			preservedInvariants: [
-				"secret-boundary.no-chezmoi-secret-sync",
+				"secret-boundary.no-managed-secret-sync",
 				"pinentry.per-dialog-spawn-and-empty-guard",
 			]
 			prohibitedPatterns: [
@@ -248,7 +248,7 @@ usageContract: #UsageContract & {
 			inputs:          ["target entry path under chrome/<site>/<account>", "4-line payload (password, username:, url:, name:)"]
 			expectedOutcome: "Creates 0600 .age ciphertext encrypted to the PQ public recipient without writing plaintext temp files."
 			preservedInvariants: [
-				"secret-boundary.no-chezmoi-secret-sync",
+				"secret-boundary.no-managed-secret-sync",
 				"store.passwordless-bucket-isolation",
 			]
 			prohibitedPatterns: [
@@ -309,7 +309,7 @@ usageContract: #UsageContract & {
 			inputs:          ["current passphrase (1 dialog)", "new passphrase + confirmation (2 fresh pinentry-bemenu dialogs)"]
 			expectedOutcome: "Atomically replaces ~/.passage/identities at 0600 with new scrypt-armored ciphertext while keeping the underlying PQ identity and store ciphertexts intact."
 			preservedInvariants: [
-				"secret-boundary.no-chezmoi-secret-sync",
+				"secret-boundary.no-managed-secret-sync",
 				"pinentry.per-dialog-spawn-and-empty-guard",
 			]
 			prohibitedPatterns: [
@@ -328,7 +328,7 @@ usageContract: #UsageContract & {
 			inputs:          ["closed CUE schemas", "CUE-rendered artifact bytes", "live filesystem metadata and dry Assuan/Browserpass probes"]
 			expectedOutcome: "Verifies modes, CUE-rendered artifact byte parity, secret-state modes, encrypted header, PQ recipient prefix, Fish 00-env.fish loading, Assuan BYE handshakes, and Browserpass protocol + traversal guards."
 			preservedInvariants: [
-				"secret-boundary.no-chezmoi-secret-sync",
+				"secret-boundary.no-managed-secret-sync",
 				"env-d.no-unsupported-shell-or-unit-syntax",
 				"bemenu.no-invalid-wayland-flags",
 				"pinentry.per-dialog-spawn-and-empty-guard",

@@ -17,6 +17,7 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#SystemdSliceDropin", kind: "schema", doc: "Validated systemd graphical slice memory drop-in."},
 			{name: "#MaskSymlink", kind: "schema", doc: "Validated systemd user unit mask symlink to /dev/null."},
 			{name: "#AutostartOverride", kind: "schema", doc: "Validated hidden XDG autostart desktop override."},
+			{name: "#SystemdUserService", kind: "schema", doc: "Validated systemd user service unit file."},
 			{name: "#FuzzelPaneWrapper", kind: "schema", doc: "Strict fuzzel-pane split-pane IPC and app2unit dispatch contract."},
 			{name: "#FuzzelPaneCandidate", kind: "schema", doc: "Permissive fuzzel-pane candidate input for fail-closed verification."},
 			{name: "#FuzzelPaneCheckResult", kind: "schema", doc: "Structured verification result for fuzzel-pane dispatch checks."},

@@ -71,6 +71,13 @@ _moduleDependencies: [
 		if a.relPath == ".config/wezterm/modules/projects/registry.lua" {
 			_hasProjectsSeed: a.contents & =~"projects\\.seed"
 		}
+		if a.relPath == ".config/projects.seed" {
+			_nonEmptyProjectsSeed: a.contents & =~"~/src/dotfiles"
+		}
+		if a.relPath == ".local/bin/term-git-mcp" {
+			_termGitMcpShebang: a.contents & =~"^#!/usr/bin/env sh\\n"
+			_termGitMcpExec:    a.contents & =~"exec git-mcp-go serve"
+		}
 	}
 })
 
@@ -79,6 +86,7 @@ _moduleDependencies: [
 #WeztermBind: close({
 	key!:        string & !="" & !~"[\r\n]"
 	mods!:       string & =~"\\S" & !~"[\r\n]"
+	layer?:      string & !="" & !~"[\r\n]"
 	label!:      string & =~"\\S" & !~"[\r\n]"
 	followUp?:   string & =~"\\S" & !~"[\r\n]"
 	action!:     string & =~"\\S" & !~"[\r\n]"
@@ -105,4 +113,17 @@ _moduleDependencies: [
 	_uniqueSectionIDs: true & list.UniqueItems(_sectionIDs)
 	_bindLabels:       [for s in sections for b in s.binds {b.label}]
 	_uniqueBindLabels: true & list.UniqueItems(_bindLabels)
+	_bindTuples: [
+		for s in sections for b in s.binds {
+			strings.Join([
+				if b.layer != _|_ {b.layer},
+				if b.layer == _|_ {"wezterm"},
+				strings.ToLower(b.mods),
+				strings.ToLower(b.key),
+				if b.followUp != _|_ {b.followUp},
+				if b.followUp == _|_ {""},
+			], "|")
+		},
+	]
+	_uniqueBindTuples: true & list.UniqueItems(_bindTuples)
 })

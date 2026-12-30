@@ -4,8 +4,11 @@ package modules
 
 import (
 	"list"
+	"strings"
 
+	"dotfiles.local/admin/.admin/contracts/connectivity"
 	"dotfiles.local/admin/.admin/contracts/foundation"
+	"dotfiles.local/admin/.admin/contracts/passage"
 )
 
 _weztermConfigContents: #"""
@@ -20,8 +23,6 @@ _weztermConfigContents: #"""
 	config.default_prog = shell.interactive_args()
 	config.default_workspace = wezterm.home_dir
 
-	config.use_fancy_tab_bar = false
-	config.hide_tab_bar_if_only_one_tab = false
 	config.window_close_confirmation = "NeverPrompt"
 
 	config.scrollback_lines = 10000
@@ -77,9 +78,7 @@ _weztermModuleShellContents: #"""
 	end
 
 	function M.titled_cmd(title, cmd)
-		return M.shell_cmd(
-			"wezterm cli set-tab-title " .. string.format("%q", title) .. " >/dev/null 2>&1; exec " .. cmd
-		)
+		return M.shell_cmd("wezterm cli set-tab-title " .. string.format("%q", title) .. " >/dev/null 2>&1; exec " .. cmd)
 	end
 
 	return M
@@ -164,15 +163,7 @@ _weztermModulePanesContents: #"""
 		local cwd = pane_cwd(mux_pane)
 		local marker = is_active and "*" or " "
 		local suffix = cwd ~= "" and ("  " .. cwd) or ""
-		return string.format(
-			"%s [w%d t%d p%d] %s%s",
-			marker,
-			win_id,
-			tab_idx,
-			mux_pane:pane_id(),
-			summary,
-			suffix
-		)
+		return string.format("%s [w%d t%d p%d] %s%s", marker, win_id, tab_idx, mux_pane:pane_id(), summary, suffix)
 	end
 
 	local function fuzzy_select_pane()
@@ -561,7 +552,7 @@ _weztermModuleScrollbackContents: #"""
 		window:perform_action(
 			act.SpawnCommandInNewWindow({
 				args = {
-					os.getenv("EDITOR") or "nvim",
+					"nvim",
 					name,
 					"-c",
 					"setlocal buftype=nofile bufhidden=wipe noswapfile",
@@ -761,6 +752,60 @@ _weztermModuleProjectsRegistryContents: #"""
 
 	"""#
 
+_projectsSeedContents: #"""
+	# Curated project roots shared by WezTerm and Neovim.
+	~
+	~/src/dotfiles
+	~/src/git-katas-progit
+	~/src/ppf
+	~/src/python
+	~/src/uvt
+	~/src/pipe
+	~/src/tdd-agent-skills-seed
+	~/src/sdk-feedback
+	~/src/epistemic-plant-bootstrap
+	~/src/ctrl
+	~/src/uvt-workbench
+	~/src/factory
+
+	"""#
+
+_termGitMcpContents: #"""
+	#!/usr/bin/env sh
+	set -eu
+
+	die() {
+		printf 'term-git-mcp: %s\n' "$*" >&2
+		exit 1
+	}
+
+	[ -n "${TERM_PROJECT_ID:-}" ] || die "TERM_PROJECT_ID missing"
+	[ -n "${TERM_PROJECT_ROOT:-}" ] || die "TERM_PROJECT_ROOT missing"
+	[ -d "${TERM_PROJECT_ROOT:-}" ] || die "TERM_PROJECT_ROOT is not a directory"
+
+	cd "$TERM_PROJECT_ROOT"
+
+	[ -n "${SSH_AUTH_SOCK:-}" ] || die "SSH_AUTH_SOCK missing"
+	[ -S "$SSH_AUTH_SOCK" ] || die "SSH_AUTH_SOCK is not a live socket: $SSH_AUTH_SOCK"
+
+	if ssh_add_output=$(ssh-add -l 2>&1); then
+		:
+	else
+		ssh_add_status=$?
+		case "$ssh_add_status" in
+			1) die "ssh-agent reachable but no loaded identity" ;;
+			*) die "ssh-agent preflight failed: $ssh_add_output" ;;
+		esac
+	fi
+
+	exec git-mcp-go serve \
+		--mode shell \
+		--write-access \
+		-r "$TERM_PROJECT_ROOT" \
+		"$@"
+
+	"""#
+
 _weztermSet: #WeztermArtifactSet & {
 	artifacts: [
 		{
@@ -835,14 +880,30 @@ _weztermSet: #WeztermArtifactSet & {
 			mode:     "0644"
 			contents: _weztermModuleProjectsRegistryContents
 		},
+		{
+			id:       "wezterm-projects-seed"
+			owner:    "wezterm"
+			relPath:  ".config/projects.seed"
+			kind:     "file"
+			mode:     "0644"
+			contents: _projectsSeedContents
+		},
+		{
+			id:       "wezterm-term-git-mcp"
+			owner:    "wezterm"
+			relPath:  ".local/bin/term-git-mcp"
+			kind:     "file"
+			mode:     "0700"
+			contents: _termGitMcpContents
+		},
 	]
 }
 
 artifacts: [...foundation.#Artifact] & _weztermSet.artifacts
 
 weztermBindings: #WeztermBindings & {
-	title: "WezTerm Bindings"
-	intro: "This is the effective WezTerm binding set for workspace, window, tab, and pane management. It includes the configured bindings and relevant WezTerm defaults that remain active."
+	title: "WezTerm & Pinnacle Bindings"
+	intro: "This is the effective WezTerm and Pinnacle compositor binding set for workspace, window, tab, pane, and system-layer management. It includes configured bindings, active WezTerm defaults, and CUE-derived compositor external actions."
 	sections: [
 		{
 			id:      "sessionizer/window"
@@ -987,6 +1048,14 @@ weztermBindings: #WeztermBindings & {
 			heading: "pane"
 			binds: [
 				{
+					key:    "Enter"
+					mods:   "SHIFT"
+					label:  "Shift+Enter"
+					action: "Send `Ctrl+j` to the active pane."
+					source: "config"
+					module: ".config/wezterm/wezterm.lua"
+				},
+				{
 					key:    "s"
 					mods:   "CTRL|SHIFT"
 					label:  "Ctrl+Shift+S"
@@ -1076,25 +1145,28 @@ weztermBindings: #WeztermBindings & {
 		},
 		{
 			id:      "desktop/compositor"
-			heading: "desktop/compositor"
+			heading: "desktop/compositor (Pinnacle)"
 			binds: [
 				{
-					key:    "p"
-					mods:   "MOD"
-					label:  "Mod+p"
-					action: "Open the Passage password picker (`passage-fuzzel`)."
+					key:    passage.exportedActions.Passage.bind.key
+					mods:   strings.ToUpper(passage.exportedActions.Passage.bind.mods)
+					layer:  passage.exportedActions.Passage.bind.layer
+					label:  "Mod+\(passage.exportedActions.Passage.bind.key)"
+					action: "\(passage.exportedActions.Passage.description) (`passage-fuzzel`)."
 					source: "compositor"
 				},
 				{
-					key:    "s"
-					mods:   "MOD"
-					label:  "Mod+s"
-					action: "Enter the `system` modal layer (connectivity and audio menus/TUIs; `Escape` exits)."
+					key:    connectivity.exportedModalEntries[0].key
+					mods:   strings.ToUpper(connectivity.exportedModalEntries[0].mods)
+					layer:  connectivity.exportedModalEntries[0].layer
+					label:  "Mod+\(connectivity.exportedModalEntries[0].key)"
+					action: "Enter the `\(connectivity.exportedModalEntries[0].target)` modal layer (connectivity and audio menus/TUIs; `\(connectivity.exportedModalEntries[1].key)` exits)."
 					source: "compositor"
 				},
 				{
 					key:    "h"
 					mods:   "MOD"
+					layer:  "default"
 					label:  "Mod+h"
 					action: "Focus `eDP-1` (internal display) and move the pointer to it."
 					source: "compositor"
@@ -1102,6 +1174,7 @@ weztermBindings: #WeztermBindings & {
 				{
 					key:    "l"
 					mods:   "MOD"
+					layer:  "default"
 					label:  "Mod+l"
 					action: "Focus `HDMI-A-1` (external display) and move the pointer to it."
 					source: "compositor"
@@ -1109,6 +1182,7 @@ weztermBindings: #WeztermBindings & {
 				{
 					key:    "h"
 					mods:   "MOD|SHIFT"
+					layer:  "default"
 					label:  "Mod+Shift+h"
 					action: "Send the active WezTerm pane or window to `eDP-1` (internal display), following focus and moving the pointer."
 					source: "compositor"
@@ -1116,10 +1190,49 @@ weztermBindings: #WeztermBindings & {
 				{
 					key:    "l"
 					mods:   "MOD|SHIFT"
+					layer:  "default"
 					label:  "Mod+Shift+l"
 					action: "Send the active WezTerm pane or window to `HDMI-A-1` (external display), following focus and moving the pointer."
 					source: "compositor"
 				},
+			]
+		},
+		{
+			id:      "compositor/system"
+			heading: "compositor/system (Pinnacle `system` layer)"
+			binds: [
+				for act in [
+					connectivity.exportedActions.WifiMenu,
+					connectivity.exportedActions.WifiTui,
+					connectivity.exportedActions.BluetoothMenu,
+					connectivity.exportedActions.BluetoothTui,
+					connectivity.exportedActions.AudioMenu,
+					connectivity.exportedActions.AudioTui,
+					connectivity.exportedActions.VpnTui,
+				] {
+					key:   act.bind.key
+					mods:  strings.ToUpper(act.bind.mods)
+					layer: act.bind.layer
+					if act.bind.mods == "none" {
+						label: act.bind.key
+					}
+					if act.bind.mods == "shift" {
+						label: "Shift+\(act.bind.key)"
+					}
+					action: "\(act.description)."
+					source: "compositor"
+				},
+				{
+					key:    connectivity.exportedModalEntries[1].key
+					mods:   strings.ToUpper(connectivity.exportedModalEntries[1].mods)
+					layer:  connectivity.exportedModalEntries[1].layer
+					label:  connectivity.exportedModalEntries[1].key
+					action: "Exit the `\(connectivity.exportedModalEntries[1].layer)` modal layer."
+					source: "compositor"
+				},
+			]
+			notes: [
+				"Press `Mod+s` to enter the Pinnacle `system` layer, then press one of the keys above.",
 			]
 		},
 	]

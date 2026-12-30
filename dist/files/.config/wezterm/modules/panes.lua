@@ -75,15 +75,7 @@ local function pane_choice_label(win_id, tab_idx, mux_pane, is_active)
 	local cwd = pane_cwd(mux_pane)
 	local marker = is_active and "*" or " "
 	local suffix = cwd ~= "" and ("  " .. cwd) or ""
-	return string.format(
-		"%s [w%d t%d p%d] %s%s",
-		marker,
-		win_id,
-		tab_idx,
-		mux_pane:pane_id(),
-		summary,
-		suffix
-	)
+	return string.format("%s [w%d t%d p%d] %s%s", marker, win_id, tab_idx, mux_pane:pane_id(), summary, suffix)
 end
 
 local function fuzzy_select_pane()

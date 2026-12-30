@@ -12,8 +12,6 @@ package tree
 policy: {
 	allowedContractRoot: ".admin/contracts"
 	excludedPrefixes: [
-		".codex/",
-		".github/",
 		".git/",
 		".venv/",
 		".pytest_cache/",
@@ -24,8 +22,8 @@ policy: {
 	cacheNames: ["__pycache__"]
 	forbiddenPaths: [
 		"contracts",
-		"chezmoi/private_dot_config/private_pinnacle-desktop",
-		"chezmoi/private_dot_config/wezterm",
-		"chezmoi/private_dot_mullvad-browser",
+		"chezmoi",
+		"shell-wrap",
+		".codex",
 	]
 }
