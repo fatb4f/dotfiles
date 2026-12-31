@@ -114,9 +114,9 @@ import (
 
 #FuzzelPickerContract: close({
 	executablePath:      #AbsPath
-	compositor:          "pinnacle"
+	compositor:          "hyprland" | "pinnacle" | "generic"
 	keybinding:          "Super + p"
-	reloadBinding:       "Super + Ctrl + r"
+	reloadBinding?:      #NonEmptyLine
 	copyPasswordKey:     "Return"
 	copyUsernameKey:     "Shift+Return"
 	clipboardCommand:    "/usr/bin/wl-copy"

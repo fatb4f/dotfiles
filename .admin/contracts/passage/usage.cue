@@ -54,9 +54,8 @@ usageContract: #UsageContract & {
 
 	fuzzelPicker: {
 		executablePath:      "/home/_404/.local/bin/passage-fuzzel"
-		compositor:          "pinnacle"
+		compositor:          "generic"
 		keybinding:          "Super + p"
-		reloadBinding:       "Super + Ctrl + r"
 		copyPasswordKey:     "Return"
 		copyUsernameKey:     "Shift+Return"
 		clipboardCommand:    "/usr/bin/wl-copy"
@@ -261,7 +260,7 @@ usageContract: #UsageContract & {
 			surface: "wayland-fuzzel"
 			summary: "Pick an entry by public path in Fuzzel (Super + p), unlock via pinentry-bemenu, and copy password or username via wl-copy --sensitive."
 			preconditions: [
-				"Pinnacle config reloaded (Super + Ctrl + r) and WAYLAND_DISPLAY is active",
+				"Wayland compositor keybinding config is active and WAYLAND_DISPLAY is set",
 			]
 			keybinding:      "Super + p (Return = password, Shift+Return = username)"
 			command:         "/home/_404/.local/bin/passage-fuzzel"
@@ -274,7 +273,7 @@ usageContract: #UsageContract & {
 				"boundary.no-compositor-config-mutation",
 			]
 			prohibitedPatterns: [
-				"using wtype on Pinnacle (zwp_virtual_keyboard_v1 unsupported)",
+				"using wtype or zwp_virtual_keyboard_v1 synthetic typing instead of wl-copy --sensitive",
 				"passing selected site or secret values on argv",
 			]
 		}
@@ -351,7 +350,7 @@ usageContract: #UsageContract & {
 		"Never reuse a single pinentry-bemenu subprocess across multiple GETPIN dialogs",
 		"Never allow empty GETPIN output to reach rage -p and silently autogenerate a passphrase",
 		"Never use %h/%u systemd unit specifiers or double quotes in ~/.config/environment.d/*.conf",
-		"Never use /usr/bin/pinentry-gtk on Pinnacle (--no-xwayland)",
+		"Never use /usr/bin/pinentry-gtk in native Wayland sessions without XWayland",
 		"Never expose passwords or selected entry paths on process argv",
 	]
 }
