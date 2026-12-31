@@ -1,6 +1,6 @@
 # WezTerm & Pinnacle Bindings
 
-This is the effective WezTerm and Pinnacle compositor binding set for workspace, window, tab, pane, and system-layer management. It includes configured bindings, active WezTerm defaults, and CUE-derived compositor external actions.
+This is the effective WezTerm and Pinnacle compositor binding set for workspace, window, tab, pane, and system-layer management, plus `rclone` and Google Shared Drive CLI references. It includes configured bindings, active WezTerm defaults, and CUE-derived compositor external actions.
 
 ## sessionizer/window
 
@@ -59,6 +59,14 @@ The percentage resize prefix is active for two seconds. Horizontal directions us
 | `Mod+l` | Focus `HDMI-A-1` (external display) and move the pointer to it. |
 | `Mod+Shift+h` | Send the active WezTerm pane or window to `eDP-1` (internal display), following focus and moving the pointer. |
 | `Mod+Shift+l` | Send the active WezTerm pane or window to `HDMI-A-1` (external display), following focus and moving the pointer. |
+| `Mod+Space` | Open the `fuzzel` window switcher across all tags and outputs, switching to the selected window's tag, focusing its output, and raising it. |
+| `Mod+1` | Switch to the `terminal` tag on the focused output. |
+| `Mod+2` | Switch to the `browser` tag on the focused output. |
+| `Mod+Ctrl+1` | Toggle the `terminal` tag on the focused output to view tags together. |
+| `Mod+Ctrl+2` | Toggle the `browser` tag on the focused output to view tags together. |
+| `Mod+Shift+1` | Move the focused window to the `terminal` tag. |
+| `Mod+Shift+2` | Move the focused window to the `browser` tag. |
+| `Mod+Tab` | Switch to the previous tag on the focused output. |
 
 ## compositor/system (Pinnacle `system` layer)
 
@@ -74,3 +82,35 @@ The percentage resize prefix is active for two seconds. Horizontal directions us
 | `Escape` | Exit the `system` modal layer. |
 
 Press `Mod+s` to enter the Pinnacle `system` layer, then press one of the keys above.
+
+## rclone (one-way Drive mirror)
+
+| Command | Description |
+|---|---|
+| `rclone listremotes` | List configured rclone remotes (expected: `gdrive-kernel:`). |
+| `rclone lsd gdrive-kernel:` | List top-level pillars on the scoped Drive remote (`kernel/`, `brains/`, `projects/`). |
+| `rclone lsf gdrive-kernel:kernel/ --recursive` | List mirrored plain-text files under `kernel/` on Drive. |
+| `rclone cat --drive-skip-gdocs gdrive-kernel:kernel/CONTRACTS.sha256` | Read the mirrored `CONTRACTS.sha256` manifest from Drive. |
+| `just sync-drive-dry` | Preview the one-way Git -> Drive `rclone` mirror from `~/src/kernel` without modifying Drive. |
+| `just sync-drive` | Run `ci` and apply the fail-closed, rate-limited one-way Git -> Drive mirror from `~/src/kernel`. |
+| `just verify-drive-parity` | Verify SHA-256 parity between `CONTRACTS.sha256` and Drive mirrors from `~/src/kernel`. |
+
+Mirror guardrails in `~/src/kernel/scripts/sync_drive.sh`: `--tpslimit 4 --tpslimit-burst 8 --drive-pacer-min-sleep 100ms --drive-pacer-burst 50 --fast-list --drive-skip-gdocs`. Drive-only pillars (`brains/`, `projects/`) are never modified.
+
+## shared drive (`gdrive readonly`)
+
+| Command | Description |
+|---|---|
+| `gdrive readonly shared-drives` | List Google Shared Drives accessible to the signed-in account. |
+| `gdrive readonly ls --max 50` | List root Drive files (bounded to 50 items; omit `--max` for unlimited). |
+| `gdrive readonly ls FOLDER_ID --max 50` | List items inside a Drive folder (bounded to 50 items). |
+| `gdrive readonly tree FOLDER_ID` | Display the recursive folder tree for a Drive folder. |
+| `gdrive readonly search --name-contains "QUERY"` | Search Drive files by name. |
+| `gdrive readonly info FILE_ID` | Show metadata for a Drive file or folder. |
+| `gdrive readonly url FILE_ID` | Print the web URL for a Drive file or folder. |
+| `gdrive readonly export FILE_ID out.md --format md` | Export a Google Doc to Markdown (`pdf`, `docx`, `txt`, `md`, `html`). |
+| `gdrive readonly download FILE_ID --out path` | Download a file without converting it. |
+| `gdrive readonly audit-permissions FOLDER_ID` | Recursively audit sharing permissions under a folder. |
+| `gdrive readonly quota` | Show Drive storage quota usage. |
+
+Under `gdriveMode: "readonly-only"` (enforced by `agy-admin`), use `gdrive readonly` exclusively and do not run `gdrive mutate`.
