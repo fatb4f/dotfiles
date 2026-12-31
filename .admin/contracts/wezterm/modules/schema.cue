@@ -104,10 +104,24 @@ _moduleDependencies: [
 	notes:    *[] | [...foundation.#NonEmptyLine]
 })
 
+#CommandRef: close({
+	command!:     string & !="" & =~"\\S" & !~"[\r\n]"
+	description!: string & =~"\\S" & !~"[\r\n]"
+	scope?:       string & !="" & !~"[\r\n]"
+})
+
+#WeztermCommandSection: close({
+	id!:       string & =~"^[a-z0-9/_-]+$"
+	heading!:  string & =~"\\S" & !~"[\r\n]"
+	commands!: [...#CommandRef] & [_, ...]
+	notes:     *[] | [...foundation.#NonEmptyLine]
+})
+
 #WeztermBindings: close({
-	title!:    string & =~"\\S" & !~"[\r\n]"
-	intro!:    foundation.#NonEmptyLine
-	sections!: [...#WeztermBindSection] & [_, ...]
+	title!:          string & =~"\\S" & !~"[\r\n]"
+	intro!:          foundation.#NonEmptyLine
+	sections!:       [...#WeztermBindSection] & [_, ...]
+	commandSections: *[] | [...#WeztermCommandSection]
 
 	_sectionIDs:       [for s in sections {s.id}]
 	_uniqueSectionIDs: true & list.UniqueItems(_sectionIDs)
@@ -125,5 +139,9 @@ _moduleDependencies: [
 			], "|")
 		},
 	]
-	_uniqueBindTuples: true & list.UniqueItems(_bindTuples)
+	_uniqueBindTuples:        true & list.UniqueItems(_bindTuples)
+	_commandSectionIDs:       [for s in commandSections {s.id}]
+	_uniqueCommandSectionIDs: true & list.UniqueItems(_commandSectionIDs)
+	_commands:                [for s in commandSections for c in s.commands {c.command}]
+	_uniqueCommands:          true & list.UniqueItems(_commands)
 })

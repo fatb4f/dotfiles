@@ -903,7 +903,7 @@ artifacts: [...foundation.#Artifact] & _weztermSet.artifacts
 
 weztermBindings: #WeztermBindings & {
 	title: "WezTerm & Pinnacle Bindings"
-	intro: "This is the effective WezTerm and Pinnacle compositor binding set for workspace, window, tab, pane, and system-layer management. It includes configured bindings, active WezTerm defaults, and CUE-derived compositor external actions."
+	intro: "This is the effective WezTerm and Pinnacle compositor binding set for workspace, window, tab, pane, and system-layer management, plus `rclone` and Google Shared Drive CLI references. It includes configured bindings, active WezTerm defaults, and CUE-derived compositor external actions."
 	sections: [
 		{
 			id:      "sessionizer/window"
@@ -1195,6 +1195,70 @@ weztermBindings: #WeztermBindings & {
 					action: "Send the active WezTerm pane or window to `HDMI-A-1` (external display), following focus and moving the pointer."
 					source: "compositor"
 				},
+				{
+					key:    "space"
+					mods:   "MOD"
+					layer:  "default"
+					label:  "Mod+Space"
+					action: "Open the `fuzzel` window switcher across all tags and outputs, switching to the selected window's tag, focusing its output, and raising it."
+					source: "compositor"
+				},
+				{
+					key:    "1"
+					mods:   "MOD"
+					layer:  "default"
+					label:  "Mod+1"
+					action: "Switch to the `terminal` tag on the focused output."
+					source: "compositor"
+				},
+				{
+					key:    "2"
+					mods:   "MOD"
+					layer:  "default"
+					label:  "Mod+2"
+					action: "Switch to the `browser` tag on the focused output."
+					source: "compositor"
+				},
+				{
+					key:    "1"
+					mods:   "MOD|CTRL"
+					layer:  "default"
+					label:  "Mod+Ctrl+1"
+					action: "Toggle the `terminal` tag on the focused output to view tags together."
+					source: "compositor"
+				},
+				{
+					key:    "2"
+					mods:   "MOD|CTRL"
+					layer:  "default"
+					label:  "Mod+Ctrl+2"
+					action: "Toggle the `browser` tag on the focused output to view tags together."
+					source: "compositor"
+				},
+				{
+					key:    "1"
+					mods:   "MOD|SHIFT"
+					layer:  "default"
+					label:  "Mod+Shift+1"
+					action: "Move the focused window to the `terminal` tag."
+					source: "compositor"
+				},
+				{
+					key:    "2"
+					mods:   "MOD|SHIFT"
+					layer:  "default"
+					label:  "Mod+Shift+2"
+					action: "Move the focused window to the `browser` tag."
+					source: "compositor"
+				},
+				{
+					key:    "Tab"
+					mods:   "MOD"
+					layer:  "default"
+					label:  "Mod+Tab"
+					action: "Switch to the previous tag on the focused output."
+					source: "compositor"
+				},
 			]
 		},
 		{
@@ -1233,6 +1297,116 @@ weztermBindings: #WeztermBindings & {
 			]
 			notes: [
 				"Press `Mod+s` to enter the Pinnacle `system` layer, then press one of the keys above.",
+			]
+		},
+	]
+	commandSections: [
+		{
+			id:      "rclone"
+			heading: "rclone (one-way Drive mirror)"
+			commands: [
+				{
+					command:     "rclone listremotes"
+					description: "List configured rclone remotes (expected: `gdrive-kernel:`)."
+					scope:       "host"
+				},
+				{
+					command:     "rclone lsd gdrive-kernel:"
+					description: "List top-level pillars on the scoped Drive remote (`kernel/`, `brains/`, `projects/`)."
+					scope:       "host"
+				},
+				{
+					command:     "rclone lsf gdrive-kernel:kernel/ --recursive"
+					description: "List mirrored plain-text files under `kernel/` on Drive."
+					scope:       "host"
+				},
+				{
+					command:     "rclone cat --drive-skip-gdocs gdrive-kernel:kernel/CONTRACTS.sha256"
+					description: "Read the mirrored `CONTRACTS.sha256` manifest from Drive."
+					scope:       "host"
+				},
+				{
+					command:     "just sync-drive-dry"
+					description: "Preview the one-way Git -> Drive `rclone` mirror from `~/src/kernel` without modifying Drive."
+					scope:       "kernel"
+				},
+				{
+					command:     "just sync-drive"
+					description: "Run `ci` and apply the fail-closed, rate-limited one-way Git -> Drive mirror from `~/src/kernel`."
+					scope:       "kernel"
+				},
+				{
+					command:     "just verify-drive-parity"
+					description: "Verify SHA-256 parity between `CONTRACTS.sha256` and Drive mirrors from `~/src/kernel`."
+					scope:       "kernel"
+				},
+			]
+			notes: [
+				"Mirror guardrails in `~/src/kernel/scripts/sync_drive.sh`: `--tpslimit 4 --tpslimit-burst 8 --drive-pacer-min-sleep 100ms --drive-pacer-burst 50 --fast-list --drive-skip-gdocs`. Drive-only pillars (`brains/`, `projects/`) are never modified.",
+			]
+		},
+		{
+			id:      "shared-drive"
+			heading: "shared drive (`gdrive readonly`)"
+			commands: [
+				{
+					command:     "gdrive readonly shared-drives"
+					description: "List Google Shared Drives accessible to the signed-in account."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly ls --max 50"
+					description: "List root Drive files (bounded to 50 items; omit `--max` for unlimited)."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly ls FOLDER_ID --max 50"
+					description: "List items inside a Drive folder (bounded to 50 items)."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly tree FOLDER_ID"
+					description: "Display the recursive folder tree for a Drive folder."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly search --name-contains \"QUERY\""
+					description: "Search Drive files by name."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly info FILE_ID"
+					description: "Show metadata for a Drive file or folder."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly url FILE_ID"
+					description: "Print the web URL for a Drive file or folder."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly export FILE_ID out.md --format md"
+					description: "Export a Google Doc to Markdown (`pdf`, `docx`, `txt`, `md`, `html`)."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly download FILE_ID --out path"
+					description: "Download a file without converting it."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly audit-permissions FOLDER_ID"
+					description: "Recursively audit sharing permissions under a folder."
+					scope:       "gdrive"
+				},
+				{
+					command:     "gdrive readonly quota"
+					description: "Show Drive storage quota usage."
+					scope:       "gdrive"
+				},
+			]
+			notes: [
+				"Under `gdriveMode: \"readonly-only\"` (enforced by `agy-admin`), use `gdrive readonly` exclusively and do not run `gdrive mutate`.",
 			]
 		},
 	]

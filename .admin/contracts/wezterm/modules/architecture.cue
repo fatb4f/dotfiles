@@ -17,13 +17,19 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#BindSource", kind: "schema", doc: "Origin classification for a documented WezTerm binding."},
 			{name: "#WeztermBind", kind: "schema", doc: "Structured WezTerm keybind entry allowing Space keys."},
 			{name: "#WeztermBindSection", kind: "schema", doc: "Named section of WezTerm bindings and trailing notes."},
-			{name: "#WeztermBindings", kind: "schema", doc: "Complete structured WezTerm bindings document with uniqueness checks."},
+			{name: "#CommandRef", kind: "schema", doc: "Structured CLI command reference entry."},
+			{name: "#WeztermCommandSection", kind: "schema", doc: "Named section of CLI command references and trailing notes."},
+			{name: "#WeztermBindings", kind: "schema", doc: "Complete structured WezTerm bindings and command reference document with uniqueness checks."},
 		]
 		"render.cue": [
 			{name: "#RenderBindRowFn", kind: "signature", doc: "Render one structured WezTerm binding as a Markdown table row."},
 			{name: "#RenderBindRow", kind: "function", signature: "#RenderBindRowFn", doc: "Format a single WezTerm binding row including optional follow-up key."},
 			{name: "#RenderBindSectionFn", kind: "signature", doc: "Render one WezTerm binding section as Markdown."},
 			{name: "#RenderBindSection", kind: "function", signature: "#RenderBindSectionFn", doc: "Format a section heading, binding table, and trailing notes."},
+			{name: "#RenderCommandRowFn", kind: "signature", doc: "Render one structured command reference as a Markdown table row."},
+			{name: "#RenderCommandRow", kind: "function", signature: "#RenderCommandRowFn", doc: "Format a single CLI command reference row."},
+			{name: "#RenderCommandSectionFn", kind: "signature", doc: "Render one command reference section as Markdown."},
+			{name: "#RenderCommandSection", kind: "function", signature: "#RenderCommandSectionFn", doc: "Format a section heading, command table, and trailing notes."},
 			{name: "#RenderBindsDocFn", kind: "signature", doc: "Render the full WezTerm bindings catalog as Markdown."},
 			{name: "#RenderBindsDoc", kind: "function", signature: "#RenderBindsDocFn", doc: "Format the complete docs/binds.md document deterministically."},
 		]

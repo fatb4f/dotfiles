@@ -30,12 +30,38 @@ _renderBindSection: func(s: #WeztermBindSection) -> string: strings.Join([
 
 #RenderBindSection: #RenderBindSectionFn & _renderBindSection
 
+#RenderCommandRowFn: func(c: #CommandRef) -> string
+
+_renderCommandRow: func(c: #CommandRef) -> string: strings.Join([
+	"|",
+	"`\(c.command)`",
+	"|",
+	c.description,
+	"|",
+], " ")
+
+#RenderCommandRow: #RenderCommandRowFn & _renderCommandRow
+
+#RenderCommandSectionFn: func(s: #WeztermCommandSection) -> string
+
+_renderCommandSection: func(s: #WeztermCommandSection) -> string: strings.Join([
+	"## \(s.heading)",
+	"",
+	"| Command | Description |",
+	"|---|---|",
+	for c in s.commands {#RenderCommandRow(c)},
+	for n in s.notes {"\n" + n},
+], "\n")
+
+#RenderCommandSection: #RenderCommandSectionFn & _renderCommandSection
+
 #RenderBindsDocFn: func(doc: #WeztermBindings) -> string
 
 _renderBindsDoc: func(doc: #WeztermBindings) -> string: strings.Join([
 	"# \(doc.title)",
 	doc.intro,
 	for s in doc.sections {#RenderBindSection(s)},
+	for s in doc.commandSections {#RenderCommandSection(s)},
 ], "\n\n") + "\n"
 
 #RenderBindsDoc: #RenderBindsDocFn & _renderBindsDoc
