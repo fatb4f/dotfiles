@@ -63,6 +63,9 @@ check-generated:
 check:
     python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --check
 
+xdg-audit:
+    python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --check-orphans
+
 deploy:
     python3 -I .admin/contracts/projector/deploy.py --cue {{cue}} --apply --retire-zsh
 
@@ -71,6 +74,9 @@ agy-check:
 
 tree-test:
     python3 -I -m unittest discover -s .admin/contracts/tree -p 'test_*.py' -v
+
+projector-test:
+    python3 -I -m unittest discover -s .admin/contracts/projector -p 'test_*.py' -v
 
 hooks-check:
     python3 -B .admin/contracts/hooks/scripts/project.py
@@ -84,4 +90,4 @@ schema-check:
 test-hooks:
     uv run --frozen --group test pytest tests/hooks -v
 
-ci: tree vet tree-test hooks-check template-check schema-check check-generated test-hooks
+ci: tree vet tree-test projector-test hooks-check template-check schema-check check-generated test-hooks
