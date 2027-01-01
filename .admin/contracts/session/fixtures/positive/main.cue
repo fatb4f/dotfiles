@@ -113,6 +113,30 @@ valid: session.#SessionContract & {
 
 			"""
 	}
+	pinnacleSessionWrapper: {
+		relPath: ".local/share/pinnacle-desktop/opt/session/pinnacledesktop"
+		rendered: #"""
+			#!/usr/bin/python -I
+			import subprocess as sp
+			from pathlib import Path
+			P = Path(__file__).resolve().parents[2]
+			run = Path("/run/user/1000/pinnacle-desktop")
+			child = sp.Popen([P / "opt/session/launch", run])
+
+			"""#
+	}
+	pinnacleSessionLaunch: {
+		relPath: ".local/share/pinnacle-desktop/opt/session/launch"
+		rustLog: "warn"
+		rendered: #"""
+			#!/usr/bin/bash
+			set -euo pipefail
+			export PINNACLE_CONFIG_DIR="$HOME/.config/pinnacle-desktop"
+			export XDG_STATE_HOME="$run/state" RUST_LOG=warn
+			exec "$p/bin/pinnacle" --socket-dir "$run" --no-xwayland
+
+			"""#
+	}
 }
 
 validDispatchCheck: session.#VerifyFuzzelPaneDispatch(candidate: valid.fuzzelPane) & {

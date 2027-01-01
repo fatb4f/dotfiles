@@ -12,6 +12,8 @@ import "dotfiles.local/admin/.admin/contracts/session/modules"
 #FuzzelPaneWrapper:          modules.#FuzzelPaneWrapper
 #MaskSymlink:                modules.#MaskSymlink
 #MutationClass:              modules.#MutationClass
+#PinnacleSessionLaunch:      modules.#PinnacleSessionLaunch
+#PinnacleSessionWrapper:     modules.#PinnacleSessionWrapper
 #SessionContract:            modules.#SessionContract
 #SystemdSliceDropin:         modules.#SystemdSliceDropin
 #SystemdUserService:         modules.#SystemdUserService

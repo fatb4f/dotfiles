@@ -97,13 +97,36 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 	reasons: [...string]
 })
 
+#PinnacleSessionWrapper: close({
+	relPath: ".local/share/pinnacle-desktop/opt/session/pinnacledesktop"
+	rendered: string &
+		=~"^#!/usr/bin/python -I\n" &
+		!~"/home/" &
+		!~"stdout=sp\\.DEVNULL" &
+		!~"stderr=sp\\.DEVNULL" &
+		=~"\\[P / \"opt/session/launch\", run\\]"
+})
+
+#PinnacleSessionLaunch: close({
+	relPath: ".local/share/pinnacle-desktop/opt/session/launch"
+	rustLog: "warn" | "info" | "debug"
+	rendered: string &
+		=~"^#!/usr/bin/bash\n" &
+		!~"/home/" &
+		=~"(?m)^export PINNACLE_CONFIG_DIR=\"\\$HOME/\\.config/pinnacle-desktop\"$" &
+		=~"(?m)^export XDG_STATE_HOME=\"\\$run/state\" RUST_LOG=\(rustLog)$" &
+		=~"(?m)^exec \"\\$p/bin/pinnacle\" --socket-dir \"\\$run\" --no-xwayland$"
+})
+
 #SessionContract: close({
-	fuzzel:          #FuzzelConfig
-	fuzzelPane:      #FuzzelPaneWrapper
-	envSlices:       #EnvDSliceFile
-	appSlice:        #SystemdSliceDropin
-	backgroundSlice: #SystemdSliceDropin
-	maskedDaemon:    #MaskSymlink
-	iwgtkOverride:   #AutostartOverride
-	ignoreLidSwitch: #SystemdUserService
+	fuzzel:                 #FuzzelConfig
+	fuzzelPane:             #FuzzelPaneWrapper
+	envSlices:              #EnvDSliceFile
+	appSlice:               #SystemdSliceDropin
+	backgroundSlice:        #SystemdSliceDropin
+	maskedDaemon:           #MaskSymlink
+	iwgtkOverride:          #AutostartOverride
+	ignoreLidSwitch:        #SystemdUserService
+	pinnacleSessionWrapper: #PinnacleSessionWrapper
+	pinnacleSessionLaunch:  #PinnacleSessionLaunch
 })

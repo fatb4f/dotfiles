@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+set -euo pipefail
+umask 077
+p=$(cd -- "$(dirname -- "$0")/../.." && pwd -P)
+export PINNACLE_CONFIG_DIR="$HOME/.config/pinnacle-desktop"
+export PATH="$p/bin:/usr/bin"
+unset LUA_INIT LUA_INIT_5_4 LUA_PATH LUA_CPATH PINNACLE_GRPC_SOCKET SNOWCAP_GRPC_SOCKET WAYLAND_SOCKET
+export XDG_DATA_DIRS="$p/opt/share:/usr/local/share:/usr/share"
+[[ ! -e "${XDG_DATA_HOME:-$HOME/.local/share}/pinnacle/protobuf" ]] || { echo "Another Pinnacle API would shadow the pinned version." >&2; exit 1; }
+[[ -O "$1" && -d "$1" && ! -L "$1" && $(stat -c '%a' "$1") = 700 ]]
+(cd "$p" && sha256sum --quiet -c opt/session/runtime.sha256)
+cmp "$PINNACLE_CONFIG_DIR/pinnacle.toml" "$p/generated/pinnacle.toml"
+[[ -x "$p/bin/pinnacle-config" && -f "$p/generated/desktop.json" ]]
+# Keep only Pinnacle's logs/state in the private runtime directory.
+run=$1
+[[ $run =~ ^/run/user/$UID/pinnacle[-.a-zA-Z0-9]+$ ]]
+mkdir -p "$run/state/pinnacle"
+# Pass the real user state directory and pinned desktop profile to pinnacle-config.
+export PINNACLE_APP_STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
+export PINNACLE_DESKTOP_PROFILE="$p/generated/desktop.json"
+export XDG_STATE_HOME="$run/state" RUST_LOG=warn
+exec "$p/bin/pinnacle" --socket-dir "$run" --no-xwayland
