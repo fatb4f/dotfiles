@@ -11,6 +11,13 @@ package agy
 		"gemini-4-hydrogen-xhigh" |
 		"Gemini Hydrogen (XHigh)"
 
+#PlannerModel:
+	#XHighModel |
+		"gemini-4-neon-high" |
+		"Gemini Neon (High)" |
+		"gemini-4-carbon-high" |
+		"Gemini Carbon (High)"
+
 #ExecutorModel:
 	"gemini-4-neon-medium" |
 		"Gemini Neon (Medium)" |
@@ -42,7 +49,7 @@ package agy
 
 #PolicySettings: #agy_cli_settings_schema & {
 	orchestrator!: {
-		planner!:  #XHighModel
+		planner!:  #PlannerModel
 		executor!: #ExecutorModel
 	}
 	permissions?: {
@@ -56,9 +63,9 @@ package agy
 settings: #PolicySettings & {
 	allowNonWorkspaceAccess: true
 	colorScheme:             "colorblind-friendly dark"
-	model:                   "Gemini Helium (XHigh)"
+	model:                   "Orchestrator (Neon)"
 	orchestrator: {
-		planner:  "gemini-helium-xhigh"
+		planner:  "gemini-4-neon-high"
 		executor: "gemini-helium-medium"
 	}
 	permissions: {
