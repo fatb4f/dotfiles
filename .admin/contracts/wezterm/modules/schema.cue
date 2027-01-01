@@ -14,7 +14,6 @@ import (
 _moduleDependencies: [
 	{needle: "require(\"modules.shell\")", relPath: ".config/wezterm/modules/shell.lua"},
 	{needle: "require(\"modules.panes\")", relPath: ".config/wezterm/modules/panes.lua"},
-	{needle: "require(\"modules.python_learning\")", relPath: ".config/wezterm/modules/python_learning.lua"},
 	{needle: "require(\"modules.workspaces.sessionizer\")", relPath: ".config/wezterm/modules/workspaces/sessionizer.lua"},
 	{needle: "require(\"modules.scrollback\")", relPath: ".config/wezterm/modules/scrollback.lua"},
 	{needle: "require(\"modules.tinty\")", relPath: ".config/wezterm/modules/tinty.lua"},
@@ -55,9 +54,6 @@ _moduleDependencies: [
 			_hasFuzzelPane:    a.contents & =~"fuzzel-pane"
 			_hasInputSelector: a.contents & =~"InputSelector"
 			_hasPaneSelect:    a.contents & =~"PaneSelect"
-		}
-		if a.relPath == ".config/wezterm/modules/python_learning.lua" {
-			_hasPythonWorkspace: a.contents & =~"python-learning"
 		}
 		if a.relPath == ".config/wezterm/modules/workspaces/sessionizer.lua" {
 			_hasSessionizerShow: a.contents & =~"sessionizer\\.show"
