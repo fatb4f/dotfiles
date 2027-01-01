@@ -72,6 +72,9 @@ deploy:
 agy-check:
     python3 -I .admin/contracts/agy/check_live.py --cue {{cue}}
 
+system-check:
+    {{cue}} cmd verify ./.admin/contracts/system
+
 tree-test:
     python3 -I -m unittest discover -s .admin/contracts/tree -p 'test_*.py' -v
 
