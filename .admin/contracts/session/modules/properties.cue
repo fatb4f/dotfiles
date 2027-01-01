@@ -6,7 +6,9 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 	"fuzzel-uwsm-app-launch-prefix" |
 		"envd-invalid-specifier" |
 		"slice-missing-memory-high" |
-		"fuzzel-pane-split-wrapped-in-app2unit"
+		"fuzzel-pane-split-wrapped-in-app2unit" |
+		"pinnacle-session-devnull-stdout" |
+		"pinnacle-launch-rust-log-error"
 
 assertionCatalog: foundation.#ContractPropertyCatalog & {
 	schema: "dotfiles.session.properties.v1"
@@ -54,6 +56,28 @@ assertionCatalog: foundation.#ContractPropertyCatalog & {
 			expectedResult:   "reject"
 			rejectionCode:    "fuzzel-pane.split-app2unit-forbidden"
 			negativeFixture:  "fixtures/negative/fuzzel-pane-split-wrapped-in-app2unit"
+		}
+		"pinnacle-session.no-devnull-stdio": {
+			description:      "UWSM Pinnacle session wrapper inherits journald stdout/stderr instead of silencing child stdio with sp.DEVNULL."
+			targetDefinition: "#PinnacleSessionWrapper"
+			preconditions:    ["Session wrapper renders .local/share/pinnacle-desktop/opt/session/pinnacledesktop."]
+			mutationClass:    "pinnacle-session-devnull-stdout"
+			preservedTerms:   ["relPath"]
+			changedTerms:     ["rendered"]
+			expectedResult:   "reject"
+			rejectionCode:    "pinnacle-session.devnull-forbidden"
+			negativeFixture:  "fixtures/negative/pinnacle-session-devnull-forbidden"
+		}
+		"pinnacle-launch.require-warn-log": {
+			description:      "Pinnacle compositor launcher sets RUST_LOG to warn or more verbose so Smithay/DRM warnings reach journald."
+			targetDefinition: "#PinnacleSessionLaunch"
+			preconditions:    ["Session launcher renders .local/share/pinnacle-desktop/opt/session/launch."]
+			mutationClass:    "pinnacle-launch-rust-log-error"
+			preservedTerms:   ["relPath"]
+			changedTerms:     ["rustLog", "rendered"]
+			expectedResult:   "reject"
+			rejectionCode:    "pinnacle-launch.rust-log-too-quiet"
+			negativeFixture:  "fixtures/negative/pinnacle-launch-rust-log-error"
 		}
 	}
 }

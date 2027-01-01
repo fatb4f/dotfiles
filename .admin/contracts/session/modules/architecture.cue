@@ -21,6 +21,8 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#FuzzelPaneWrapper", kind: "schema", doc: "Strict fuzzel-pane split-pane IPC and app2unit dispatch contract."},
 			{name: "#FuzzelPaneCandidate", kind: "schema", doc: "Permissive fuzzel-pane candidate input for fail-closed verification."},
 			{name: "#FuzzelPaneCheckResult", kind: "schema", doc: "Structured verification result for fuzzel-pane dispatch checks."},
+			{name: "#PinnacleSessionWrapper", kind: "schema", doc: "Validated UWSM Pinnacle session wrapper preserving journald stdio inheritance."},
+			{name: "#PinnacleSessionLaunch", kind: "schema", doc: "Validated Pinnacle compositor launcher with non-error RUST_LOG and portable config dir."},
 			{name: "#SessionContract", kind: "schema", doc: "Aggregate session launcher and slice contract."},
 		]
 		"verify.cue": [

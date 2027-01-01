@@ -1,0 +1,248 @@
+#!/usr/bin/python -I
+"""Dedicated UWSM session. Never run this path to start a nested compositor."""
+
+import os, re, signal, socket, struct, subprocess as sp, sys, time
+from pathlib import Path
+
+P = Path(__file__).resolve().parents[2]
+R = Path(os.environ["XDG_RUNTIME_DIR"])
+run = R / "pinnacle-desktop"
+wm = "wayland-wm@pinnacledesktop.service"
+collector = "desktop-collector.service"
+signals = "desktop-signals.service"
+envfile = run / "signals.env"
+os.umask(0o077)
+os.environ["PATH"] = "/usr/bin"
+
+
+def require(ok, reason):
+    if not ok:
+        raise SystemExit(reason)
+
+
+def value(unit, prop):
+    return sp.check_output(
+        ["systemctl", "--user", "show", unit, "-p", prop, "--value"], text=True
+    ).strip()
+
+
+def act(action, unit):
+    sp.run(["systemctl", "--user", action, unit], check=True, timeout=15)
+
+
+def check_env(allow_signal_pythonpath=False):
+    unsafe = re.compile(
+        r"^(OTEL|GRPC|LD_|PINNACLE|PYTHON(PATH|HOME)|[a-z]+_PROXY)", re.I
+    )
+    manager = sp.check_output(
+        ["systemctl", "--user", "show-environment"], text=True
+    ).splitlines()
+    require(
+        not any(unsafe.match(line.partition("=")[0]) for line in manager),
+        "Unexpected user manager override. Refusing desktop telemetry.",
+    )
+    expected_pythonpath = f"{P / 'src'}:{P / 'generated'}"
+    for key, val in os.environ.items():
+        if key == "PINNACLE_GRPC_SOCKET":
+            continue
+        if allow_signal_pythonpath and key == "PYTHONPATH" and val == expected_pythonpath:
+            continue
+        require(
+            not unsafe.match(key),
+            "Unexpected process override. Refusing desktop telemetry.",
+        )
+
+
+def preflight():
+    check_env()
+    require(
+        not any(
+            os.getenv(k)
+            for k in (
+                "WAYLAND_DISPLAY",
+                "WAYLAND_SOCKET",
+                "DISPLAY",
+                "PINNACLE_GRPC_SOCKET",
+            )
+        ),
+        "A display or socket is already present.",
+    )
+    for unit in (signals, collector, "desktop-notify.service"):
+        require(
+            value(unit, "ActiveState") == "inactive",
+            "A desktop service is already in use.",
+        )
+        path = Path.home() / ".config/systemd/user" / unit
+        require(
+            value(unit, "FragmentPath") == str(path)
+            and path.read_bytes() == (P / "generated" / unit).read_bytes(),
+            "Unexpected service definition.",
+        )
+    require(not value(collector, "DropInPaths"), "Unexpected Collector drop-in.")
+    require(
+        not sp.check_output(["ss", "-Hlnpt", "( sport = :4317 or sport = :8888 )"]),
+        "Collector port occupied.",
+    )
+    sp.run(
+        ["sha256sum", "--quiet", "-c", "opt/session/runtime.sha256"], cwd=P, check=True
+    )
+    sp.run(
+        [P / "bin/otelcol", "validate", "--config=generated/collector.yaml"],
+        cwd=P,
+        check=True,
+    )
+
+
+def peer(path):
+    require(
+        path.is_socket()
+        and path.resolve() == path
+        and path.stat().st_uid == os.getuid(),
+        "Not a local, user-owned socket.",
+    )
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(1)
+        sock.connect(str(path))
+        pid, uid, _ = struct.unpack(
+            "3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+        )
+    proc = Path("/proc") / str(pid)
+    require(
+        uid == os.getuid() and (proc / "exe").resolve() == P / "bin/pinnacle",
+        "Unexpected compositor peer.",
+    )
+    return proc
+
+
+def verify(path):
+    require(
+        path.parent == run and re.fullmatch(r"pinnacle-grpc-[0-9]+\.sock", path.name),
+        "Socket outside the managed session.",
+    )
+    proc = peer(path)
+    require(
+        path.name == f"pinnacle-grpc-{proc.name}.sock"
+        and (proc / "cgroup").read_text().strip().endswith("/" + wm),
+        "Wrong compositor session.",
+    )
+    return proc
+
+
+def ready(child):
+    for _ in range(100):
+        require(child.poll() is None, "Pinnacle exited during startup.")
+        for path in run.glob("pinnacle-grpc-*.sock"):
+            try:
+                proc = verify(path)
+                for thread in (proc / "task").iterdir():
+                    for pid in (thread / "children").read_text().split():
+                        cfg = Path("/proc") / pid
+                        if (cfg / "exe").resolve() != P / "bin/pinnacle-config":
+                            continue
+                        if (
+                            cfg / "cwd"
+                        ).resolve() != Path.home() / ".config/pinnacle-desktop":
+                            continue
+                        data = (cfg / "environ").read_bytes().split(b"\0")
+                        require(
+                            os.fsencode("PINNACLE_GRPC_SOCKET=" + str(path)) in data,
+                            "pinnacle-config socket mismatch.",
+                        )
+                        require(
+                            os.fsencode(
+                                "PINNACLE_DESKTOP_PROFILE="
+                                + str(P / "generated/desktop.json")
+                            )
+                            in data,
+                            "pinnacle-config profile mismatch.",
+                        )
+                        display = next(
+                            os.fsdecode(v.split(b"=", 1)[1])
+                            for v in data
+                            if v.startswith(b"WAYLAND_DISPLAY=")
+                        )
+                        require(
+                            re.fullmatch("wayland-[0-9]+", display)
+                            and peer(R / display) == proc,
+                            "Wrong Wayland peer.",
+                        )
+                        return path, display
+            except (FileNotFoundError, ConnectionRefusedError, ProcessLookupError):
+                continue
+        time.sleep(0.1)
+    raise SystemExit("No verified compositor and pinnacle-config child.")
+
+
+def session():
+    require(
+        value(wm, "MainPID") == str(os.getpid())
+        and value(wm, "ActiveState") == "activating",
+        "Only UWSM can open this session.",
+    )
+    require(
+        run.is_dir()
+        and run.resolve() == run
+        and run.stat().st_uid == os.getuid()
+        and run.stat().st_mode & 0o777 == 0o700
+        and not any(run.iterdir()),
+        "Invalid runtime directory.",
+    )
+    preflight()
+    env = os.environ.copy()
+    for key in (
+        "NOTIFY_SOCKET",
+        "NOTIFY_FD",
+        "WATCHDOG_PID",
+        "WATCHDOG_USEC",
+        "UWSM_FINALIZE_VARNAMES",
+    ):
+        env.pop(key, None)
+    child = sp.Popen(
+        [P / "opt/session/launch", run], env=env
+    )
+    started = []
+
+    def terminate(*_):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, terminate)
+    try:
+        path, display = ready(child)
+        with envfile.open("x") as out:
+            out.write(f"PINNACLE_GRPC_SOCKET={path}\n")
+        # Only the dedicated login's Wayland display is finalized. Never export the RPC socket.
+        final = dict(os.environ, WAYLAND_DISPLAY=display, UWSM_FINALIZE_VARNAMES="")
+        sp.run(["uwsm", "finalize"], env=final, check=True, timeout=8)
+        preflight()
+        started.append(collector)
+        act("start", collector)
+        for _ in range(40):
+            if sp.run([P / "opt/session/check-receiver"]).returncode == 0:
+                break
+            time.sleep(0.1)
+        else:
+            raise SystemExit("Collector unavailable.")
+        verify(path)
+        started.append(signals)
+        act("start", signals)
+        raise SystemExit(child.wait())
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        envfile.unlink(missing_ok=True)
+        for unit in reversed(started):
+            sp.run(["systemctl", "--user", "--no-block", "stop", unit], timeout=3)
+        if child.poll() is None:
+            child.terminate()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["preflight"]:
+        preflight()
+    elif sys.argv[1:] == ["check-signal"]:
+        check_env(allow_signal_pythonpath=True)
+        verify(Path(os.environ["PINNACLE_GRPC_SOCKET"]))
+        sp.run([P / "opt/session/check-receiver"], check=True)
+    elif len(sys.argv) == 1:
+        session()
+    else:
+        raise SystemExit(2)
