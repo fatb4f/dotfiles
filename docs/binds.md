@@ -7,7 +7,6 @@ This is the effective WezTerm and Pinnacle compositor binding set for workspace,
 | Binding | Action |
 |---|---|
 | `Alt+s` | Open the sessionizer. |
-| `Alt+p` | Open the Python learning workspace (Helix and a terminal in `~/src/python`). |
 | `Alt+9` | Open the fuzzy workspace launcher. |
 | `Ctrl+Shift+N` | Open a new window. |
 | `Alt+Enter` | Toggle full screen. |
