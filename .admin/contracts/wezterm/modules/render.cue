@@ -65,3 +65,12 @@ _renderBindsDoc: func(doc: #WeztermBindings) -> string: strings.Join([
 ], "\n\n") + "\n"
 
 #RenderBindsDoc: #RenderBindsDocFn & _renderBindsDoc
+
+#RenderProjectsSeedFn: func(catalog: #ProjectCatalog) -> string
+
+_renderProjectsSeed: func(catalog: #ProjectCatalog) -> string: strings.Join([
+	"# \(catalog.header)",
+	for p in catalog.projects {p.path},
+], "\n") + "\n"
+
+#RenderProjectsSeed: #RenderProjectsSeedFn & _renderProjectsSeed

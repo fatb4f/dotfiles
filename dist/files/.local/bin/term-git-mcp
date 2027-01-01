@@ -6,6 +6,10 @@ die() {
 	exit 1
 }
 
+if [ "${TERM_PROJECT_KIND:-}" = "observer-project" ]; then
+	die "refusing to start git-mcp-go in non-Git observer-project session (TERM_PROJECT_KIND=observer-project)"
+fi
+
 [ -n "${TERM_PROJECT_ID:-}" ] || die "TERM_PROJECT_ID missing"
 [ -n "${TERM_PROJECT_ROOT:-}" ] || die "TERM_PROJECT_ROOT missing"
 [ -d "${TERM_PROJECT_ROOT:-}" ] || die "TERM_PROJECT_ROOT is not a directory"

@@ -46,5 +46,19 @@ propertyCatalog: #WeztermPropertyCatalog & {
 			negativeFixture: "fixtures/negative/invalid-keybind/invalid.cue"
 			enforcedBy:      "#WeztermBindings"
 		},
+		{
+			id:              "wezterm.projects.seed-valid"
+			description:     "Curated projects.seed entries must be projected from #ProjectCatalog with unique ids and paths including ~/src/kernel and ~/src/agy-admin-golang."
+			positiveFixture: "fixtures/positive/valid.cue"
+			negativeFixture: "fixtures/negative/duplicate-project-seed/invalid.cue"
+			enforcedBy:      "#ProjectCatalog"
+		},
+		{
+			id:              "wezterm.workspace-bindings.valid"
+			description:     "Optional unmanaged ~/.config/workspace-bindings.json overlay must conform to brain.workspace_manifest.v1 with symlink_repos: false."
+			positiveFixture: "fixtures/positive/valid.cue"
+			negativeFixture: "fixtures/negative/invalid-workspace-bindings/invalid.cue"
+			enforcedBy:      "#WorkspaceBindingsFile"
+		},
 	]
 }

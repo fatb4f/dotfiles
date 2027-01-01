@@ -8,6 +8,13 @@ config.font = wezterm.font("JetBrainsMono Nerd Font Mono")
 config.enable_wayland = true
 config.default_prog = shell.interactive_args()
 config.default_workspace = wezterm.home_dir
+config.set_environment_variables = {
+	TERM_PROJECT_ID = "home",
+	TERM_PROJECT_KIND = "project",
+	TERM_PROJECT_ROOT = wezterm.home_dir,
+	TERM_PROJECT_CWD = wezterm.home_dir,
+	TERM_EDITOR = "nvim",
+}
 
 config.window_close_confirmation = "NeverPrompt"
 

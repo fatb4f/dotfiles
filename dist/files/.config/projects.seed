@@ -1,6 +1,8 @@
 # Curated project roots shared by WezTerm and Neovim.
 ~
 ~/src/dotfiles
+~/src/kernel
+~/src/agy-admin-golang
 ~/src/git-katas-progit
 ~/src/ppf
 ~/src/python
