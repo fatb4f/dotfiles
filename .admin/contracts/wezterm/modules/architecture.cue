@@ -20,6 +20,12 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#CommandRef", kind: "schema", doc: "Structured CLI command reference entry."},
 			{name: "#WeztermCommandSection", kind: "schema", doc: "Named section of CLI command references and trailing notes."},
 			{name: "#WeztermBindings", kind: "schema", doc: "Complete structured WezTerm bindings and command reference document with uniqueness checks."},
+			{name: "#ProjectSpec", kind: "schema", doc: "Single curated project root entry in projects.seed."},
+			{name: "#ProjectCatalog", kind: "schema", doc: "Validated catalog of curated project roots with unique IDs and paths."},
+			{name: "#WorkspaceRepoBinding", kind: "schema", doc: "Local POSIX Git repository bound logically to an External Observer project."},
+			{name: "#WorkspaceTopology", kind: "schema", doc: "Sessionizer topology preserving local POSIX Git roots and unmanaged overlay ownership."},
+			{name: "#WorkspaceBindingEntry", kind: "schema", doc: "Single brain.workspace.v1 binding entry inside workspace-bindings.json."},
+			{name: "#WorkspaceBindingsFile", kind: "schema", doc: "Schema for optional unmanaged ~/.config/workspace-bindings.json overlay."},
 		]
 		"render.cue": [
 			{name: "#RenderBindRowFn", kind: "signature", doc: "Render one structured WezTerm binding as a Markdown table row."},
@@ -32,9 +38,12 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#RenderCommandSection", kind: "function", signature: "#RenderCommandSectionFn", doc: "Format a section heading, command table, and trailing notes."},
 			{name: "#RenderBindsDocFn", kind: "signature", doc: "Render the full WezTerm bindings catalog as Markdown."},
 			{name: "#RenderBindsDoc", kind: "function", signature: "#RenderBindsDocFn", doc: "Format the complete docs/binds.md document deterministically."},
+			{name: "#RenderProjectsSeedFn", kind: "signature", doc: "Render a validated #ProjectCatalog into ~/.config/projects.seed text."},
+			{name: "#RenderProjectsSeed", kind: "function", signature: "#RenderProjectsSeedFn", doc: "Format curated project roots deterministically as projects.seed."},
 		]
 		"artifacts.cue": [
 			{name: "artifacts", kind: "value", doc: "Projected WezTerm runtime Lua configuration and module artifacts."},
+			{name: "projectCatalog", kind: "value", doc: "Validated catalog of curated project roots projected into .config/projects.seed."},
 			{name: "weztermBindings", kind: "value", doc: "Structured catalog of active WezTerm, default, and compositor bindings."},
 			{name: "renderedBindsDoc", kind: "value", doc: "Deterministic Markdown projection matching docs/binds.md."},
 		]

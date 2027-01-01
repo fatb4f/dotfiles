@@ -3,6 +3,7 @@ package modules
 import (
 	"list"
 	"strings"
+	"time"
 
 	"dotfiles.local/admin/.admin/contracts/foundation"
 )
@@ -65,14 +66,21 @@ _moduleDependencies: [
 			_hasTintyColorsPath: a.contents & =~"/colors/tinty\\.lua"
 		}
 		if a.relPath == ".config/wezterm/modules/projects/registry.lua" {
-			_hasProjectsSeed: a.contents & =~"projects\\.seed"
+			_hasProjectsSeed:      a.contents & =~"projects\\.seed"
+			_hasRegistryV4:        a.contents & =~"workspace\\.projects\\.v4"
+			_hasWorkspaceBindings: a.contents & =~"workspace-bindings\\.json"
+			_hasPcallHardening:    a.contents & =~"pcall"
+			_hasReadDirCheck:      a.contents & =~"wezterm\\.read_dir"
 		}
 		if a.relPath == ".config/projects.seed" {
-			_nonEmptyProjectsSeed: a.contents & =~"~/src/dotfiles"
+			_hasDotfilesSeed: a.contents & =~"~/src/dotfiles"
+			_hasKernelSeed:   a.contents & =~"~/src/kernel"
+			_hasAgyAdminSeed: a.contents & =~"~/src/agy-admin-golang"
 		}
 		if a.relPath == ".local/bin/term-git-mcp" {
-			_termGitMcpShebang: a.contents & =~"^#!/usr/bin/env sh\\n"
-			_termGitMcpExec:    a.contents & =~"exec git-mcp-go serve"
+			_termGitMcpShebang:       a.contents & =~"^#!/usr/bin/env sh\\n"
+			_termGitMcpObserverGuard: a.contents & =~"TERM_PROJECT_KIND" & =~"observer-project"
+			_termGitMcpExec:          a.contents & =~"exec git-mcp-go serve"
 		}
 	}
 })
@@ -140,4 +148,65 @@ _moduleDependencies: [
 	_uniqueCommandSectionIDs: true & list.UniqueItems(_commandSectionIDs)
 	_commands:                [for s in commandSections for c in s.commands {c.command}]
 	_uniqueCommands:          true & list.UniqueItems(_commands)
+})
+
+#ProjectSpec: close({
+	id!:   string & =~"^[a-z0-9]+([._-][a-z0-9]+)*$"
+	path!: string & =~"^(~|~?/[^\\s]+)$"
+})
+
+#ProjectCatalog: close({
+	header!:   foundation.#NonEmptyLine
+	projects!: [...#ProjectSpec] & [_, ...]
+
+	_projectIDs:       [for p in projects {p.id}]
+	_projectPaths:     [for p in projects {p.path}]
+	_uniqueProjectIDs: true & list.UniqueItems(_projectIDs)
+	_uniquePaths:      true & list.UniqueItems(_projectPaths)
+})
+
+#WorkspaceRepoBinding: close({
+	path!:           string & =~"^(~/)?src/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+	remote!:         string & =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+	role!:           string & =~"^[a-z0-9]+(-[a-z0-9]+)*$"
+	id?:             string & =~"^[a-z0-9]+([._-][a-z0-9]+)*$"
+	default_branch?: string & =~"^[A-Za-z0-9._/-]+$"
+})
+
+#WorkspaceTopology: close({
+	repo_root_base:             "~/src"
+	ledger_stage_root:          *"~/.local/share/external-observer/ledger" | "~/work/external-observer/ledger"
+	symlink_repos:              false
+	workspace_prefix:           "obs:"
+	bindings_overlay_path:      *"~/.config/workspace-bindings.json" | string & =~"^~/\\.config/[A-Za-z0-9._-]+\\.json$"
+	managed_by_dotfiles_deploy: false
+	term_git_mcp_observer_mode: "fail_closed"
+	code_workspace_fs:          "local_posix"
+	hot_path_touches_mount:     false
+})
+
+#WorkspaceBindingEntry: close({
+	schema_version!:   "brain.workspace.v1"
+	project!:          string & =~"^[a-z0-9]+(-[a-z0-9]+)*$"
+	title!:            string & !=""
+	category!:         "engineering" | "business" | "health" | "personal" | "research" | "unrelated"
+	status!:           "active" | "handoff" | "blocked" | "done" | "archived"
+	created_at?:       time.Time
+	updated_at!:       time.Time
+	shared_brain_uri?: string & =~"^brain://kernel/[A-Za-z0-9._/:-]+$"
+	repos:             *[] | [...#WorkspaceRepoBinding]
+	layout_note?:      string
+	artifacts?:        [...string]
+	topology?:         #WorkspaceTopology
+	surfaces?:         [...("cli" | "ide" | "desktop" | "web" | "cloud")]
+})
+
+#WorkspaceBindingsFile: close({
+	schema_version!: "brain.workspace_manifest.v1"
+	updated_at!:     time.Time
+	topology!:       #WorkspaceTopology
+	bindings!:       [...#WorkspaceBindingEntry]
+
+	_bindingProjects:       [for b in bindings {b.project}]
+	_uniqueBindingProjects: true & list.UniqueItems(_bindingProjects)
 })

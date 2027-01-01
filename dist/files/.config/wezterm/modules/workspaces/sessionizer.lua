@@ -31,21 +31,55 @@ local function workspace_exists(name)
 	return false
 end
 
+local function dir_exists(path)
+	if type(path) ~= "string" or path == "" then
+		return false
+	end
+	local ok = pcall(wezterm.read_dir, path)
+	return ok
+end
+
 local function load_sessions()
-	return projects.load()
+	local ok, model = pcall(projects.load)
+	if not ok or type(model) ~= "table" then
+		wezterm.log_error("sessionizer: failed to load project registry: " .. tostring(model))
+		return {
+			version = "workspace.projects.v4",
+			sessions = {},
+			sessions_by_workspace = {},
+			order = {},
+		}
+	end
+	return model
 end
 
 local function session_entries()
 	local model = load_sessions()
 	local entries = {}
+	local seen_workspaces = {}
 
 	for _, id in ipairs(model.order) do
 		local session = model.sessions[id]
+		if session and session.workspace then
+			seen_workspaces[session.workspace] = true
+			table.insert(entries, {
+				id = session.workspace,
+				label = string.format("Workspace: '%s'", home_relative(session.workspace)),
+			})
+		end
+	end
 
-		table.insert(entries, {
-			id = session.workspace,
-			label = string.format("Workspace: '%s'", home_relative(session.workspace)),
-		})
+	local ok, live_names = pcall(wezterm.mux.get_workspace_names)
+	if ok and type(live_names) == "table" then
+		for _, name in ipairs(live_names) do
+			if not seen_workspaces[name] then
+				seen_workspaces[name] = true
+				table.insert(entries, {
+					id = name,
+					label = string.format("Live: '%s'", home_relative(name)),
+				})
+			end
+		end
 	end
 
 	return entries
@@ -62,11 +96,17 @@ local function switch_to_session(window, pane, session)
 		return
 	end
 
+	local cwd = session.cwd
+	if not dir_exists(cwd) then
+		wezterm.log_error("sessionizer: missing cwd for " .. tostring(session.workspace) .. ": " .. tostring(cwd) .. "; falling back to ~")
+		cwd = wezterm.home_dir
+	end
+
 	window:perform_action(
 		wezterm.action.SwitchToWorkspace({
 			name = session.workspace,
 			spawn = {
-				cwd = session.cwd,
+				cwd = cwd,
 				set_environment_variables = session.env,
 			},
 		}),
