@@ -15,6 +15,8 @@ import tmpl "dotfiles.local/admin/.admin/contracts/template"
 			{name: "#FuzzelConfig", kind: "schema", doc: "Validated Fuzzel launcher INI configuration contract."},
 			{name: "#EnvDSliceFile", kind: "schema", doc: "Validated environment.d APP2UNIT_SLICES declaration."},
 			{name: "#SystemdSliceDropin", kind: "schema", doc: "Validated systemd graphical slice memory drop-in."},
+			{name: "#SystemdSliceOomdDropin", kind: "schema", doc: "Validated UID-owned systemd slice memory-pressure oomd drop-in strictly below root user-slice threshold."},
+			{name: "#SystemdScopeOomdDropin", kind: "schema", doc: "Validated systemd user scope prefix drop-in deprioritizing OOM kills."},
 			{name: "#MaskSymlink", kind: "schema", doc: "Validated systemd user unit mask symlink to /dev/null."},
 			{name: "#AutostartOverride", kind: "schema", doc: "Validated hidden XDG autostart desktop override."},
 			{name: "#SystemdUserService", kind: "schema", doc: "Validated systemd user service unit file."},

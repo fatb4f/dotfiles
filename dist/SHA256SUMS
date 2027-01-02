@@ -4,6 +4,7 @@ ea06d2d7f5780cd3c90d07fa233f98f1e574400c8e565bdd2dd6576263e07f21  files/.bashrc
 915d7f337058eafa0c0a2247801c043f537e2f700652a562c6c9a0cd848446b1  files/.config/environment.d/10_session_slices.conf
 faa1c8813bde1d18a8b8b008883bfecdf699eddbdb1de8bb382333c3ba23d417  files/.config/environment.d/15_ssh_agent.conf
 1b1a396968f8a29759e4195eb508b12eb7bfb9f74f362ace6fa170deb860b359  files/.config/environment.d/20_passage.conf
+9422010b8ae903695540899741ef0afde337cd7122f40a065e09cc5cf60044e5  files/.config/environment.d/25_go_memory.conf
 a78efc78819deef6be45435226550f65218d8cddc150de7464969346494d3e05  files/.config/environment.d/pinentry.conf
 16849d1f0b926dc76c8a17fe79f4322156535a9a0f346e92a90908d925fd940c  files/.config/fish/conf.d/00-env.fish
 05033478a9a93d47d833e368f858bcb2e0a1fecac084db5fbebc42e3a92be3df  files/.config/fish/conf.d/10-named-dirs.fish
@@ -19,6 +20,8 @@ a7d64b7b9c932b592c9977cd24cb713edf57393e7da5c593588ef0f061ca803a  files/.config/
 8563c701a75b7c7146b8aed4ce780113985d5a02d3317f8fccb11a03f7f8ad5b  files/.config/pinentry/preexec
 ff733194fb9b625a018df3ff26e5455561c4b6c4b648f5439597392300f5baba  files/.config/projects.seed
 ed1d2044b04e0c8a31353ae813d79152abf497675c06f88b96d9ca6191d70d91  files/.config/systemd/user/app-graphical.slice.d/50-memory.conf
+22148ed62f2c0c4255bc56539b54a7ed979b47c8b5c2acddddb2b3201c5e628c  files/.config/systemd/user/app-graphical.slice.d/60-oomd.conf
+81e4994549fb994c949263f5cdfc57c71eaf8ec6e3802aa6f402ac0749330a25  files/.config/systemd/user/app-wezterm-.scope.d/50-oomd.conf
 a2963e0bd2376d04ea431f7cb6819e31d5ba7f1113bbab582ceab115374b0b08  files/.config/systemd/user/background-graphical.slice.d/50-memory.conf
 eb04c16ce8008cd5a09e14f896afee44e0f99279f2757e9de647ab624faba0fe  files/.config/systemd/user/ignore-lid-switch.service
 9ea1c5ac161497995a9af053e322502f8b350a06a67c1dbe7bdad99614df9b5f  files/.config/wezterm/colors/tinty.lua
@@ -42,4 +45,4 @@ b8ff273847b6479eeb7ac66192c57806485b35739c12ad3917c3a305bf7e31f8  files/.local/b
 8cdf8e88be58cc1fc88239a9b425b8aba06075a9e175369431df5a8b27a760d6  files/.local/share/pinnacle-desktop/opt/session/launch
 8821fd2e06afa75d8ec029540630a9eb9df95b405804ed933ca7596bb403cea1  files/.local/share/pinnacle-desktop/opt/session/pinnacledesktop
 45d90be33dae9af4a597176ceb4c013118bddf6a27995dfd5cbfd8458d9be84a  files/.mozilla/native-messaging-hosts/com.github.browserpass.native.json
-b37dca032821847533174dd9b0e4e3079fbd4126f51a1eee8cae966ce58e87d6  manifest.json
+a0e4724fdf55767a1df071cb4e0986b6b2897e877da2949aaf627e78f7463bfe  manifest.json

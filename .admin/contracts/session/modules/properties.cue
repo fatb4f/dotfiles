@@ -8,7 +8,9 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 		"slice-missing-memory-high" |
 		"fuzzel-pane-split-wrapped-in-app2unit" |
 		"pinnacle-session-devnull-stdout" |
-		"pinnacle-launch-rust-log-error"
+		"pinnacle-launch-rust-log-error" |
+		"slice-oomd-pressure-above-root" |
+		"scope-wezterm-oomd-none"
 
 assertionCatalog: foundation.#ContractPropertyCatalog & {
 	schema: "dotfiles.session.properties.v1"
@@ -78,6 +80,28 @@ assertionCatalog: foundation.#ContractPropertyCatalog & {
 			expectedResult:   "reject"
 			rejectionCode:    "pinnacle-launch.rust-log-too-quiet"
 			negativeFixture:  "fixtures/negative/pinnacle-launch-rust-log-error"
+		}
+		"slice.oomd-pressure-below-root": {
+			description:      "UID-owned app-graphical.slice oomd drop-in sets ManagedOOMMemoryPressure=kill strictly below root user-1000.slice 60% limit."
+			targetDefinition: "#SystemdSliceOomdDropin"
+			preconditions:    ["Slice oomd drop-in targets app-graphical.slice."]
+			mutationClass:    "slice-oomd-pressure-above-root"
+			preservedTerms:   ["unit", "managedOOMMemoryPressure"]
+			changedTerms:     ["managedOOMMemoryPressureLimit", "rendered"]
+			expectedResult:   "reject"
+			rejectionCode:    "slice.oomd-pressure-too-high"
+			negativeFixture:  "fixtures/negative/slice-oomd-pressure-above-root"
+		}
+		"scope.wezterm-oomd-avoid": {
+			description:      "WezTerm user scope prefix drop-in sets ManagedOOMPreference=avoid to protect terminal sessions under UID-owned slice pressure."
+			targetDefinition: "#SystemdScopeOomdDropin"
+			preconditions:    ["Scope prefix drop-in targets .config/systemd/user/app-wezterm-.scope.d/50-oomd.conf."]
+			mutationClass:    "scope-wezterm-oomd-none"
+			preservedTerms:   ["relPath"]
+			changedTerms:     ["managedOOMPreference", "rendered"]
+			expectedResult:   "reject"
+			rejectionCode:    "scope.wezterm-oomd-not-avoid"
+			negativeFixture:  "fixtures/negative/scope-wezterm-oomd-none"
 		}
 	}
 }
