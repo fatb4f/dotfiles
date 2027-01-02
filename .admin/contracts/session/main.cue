@@ -15,7 +15,9 @@ import "dotfiles.local/admin/.admin/contracts/session/modules"
 #PinnacleSessionLaunch:      modules.#PinnacleSessionLaunch
 #PinnacleSessionWrapper:     modules.#PinnacleSessionWrapper
 #SessionContract:            modules.#SessionContract
+#SystemdScopeOomdDropin:     modules.#SystemdScopeOomdDropin
 #SystemdSliceDropin:         modules.#SystemdSliceDropin
+#SystemdSliceOomdDropin:     modules.#SystemdSliceOomdDropin
 #SystemdUserService:         modules.#SystemdUserService
 #VerifyFuzzelPaneDispatch:   modules.#VerifyFuzzelPaneDispatch
 #VerifyFuzzelPaneDispatchFn: modules.#VerifyFuzzelPaneDispatchFn

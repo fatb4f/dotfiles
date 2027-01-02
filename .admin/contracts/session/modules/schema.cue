@@ -35,6 +35,24 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 		=~"(?m)^MemoryHigh=[0-9]+[KMGT]$"
 })
 
+#SystemdSliceOomdDropin: close({
+	unit:                          string & =~"^[A-Za-z0-9@._:-]+\\.slice$"
+	managedOOMMemoryPressure:      "kill"
+	managedOOMMemoryPressureLimit: string & =~"^([1-4][0-9]|5[0-5])%$"
+	rendered: string &
+		=~"(?m)^\\[Slice\\]$" &
+		=~"(?m)^ManagedOOMMemoryPressure=kill$" &
+		=~"(?m)^ManagedOOMMemoryPressureLimit=([1-4][0-9]|5[0-5])%$"
+})
+
+#SystemdScopeOomdDropin: close({
+	relPath:              foundation.#TargetRelPath & =~"^\\.config/systemd/user/[A-Za-z0-9@._-]+-\\.scope\\.d/[0-9]{2}-[a-z0-9-]+\\.conf$"
+	managedOOMPreference: "avoid"
+	rendered: string &
+		=~"(?m)^\\[Scope\\]$" &
+		=~"(?m)^ManagedOOMPreference=avoid$"
+})
+
 #MaskSymlink: close({
 	relPath:    foundation.#TargetRelPath
 	kind:       "symlink"
@@ -123,6 +141,8 @@ import "dotfiles.local/admin/.admin/contracts/foundation"
 	fuzzelPane:             #FuzzelPaneWrapper
 	envSlices:              #EnvDSliceFile
 	appSlice:               #SystemdSliceDropin
+	appSliceOomd:           #SystemdSliceOomdDropin
+	weztermScopeOomd:       #SystemdScopeOomdDropin
 	backgroundSlice:        #SystemdSliceDropin
 	maskedDaemon:           #MaskSymlink
 	iwgtkOverride:          #AutostartOverride

@@ -864,6 +864,26 @@ sessionContract: #SessionContract & {
 
 			"""
 	}
+	appSliceOomd: {
+		unit:                          "app-graphical.slice"
+		managedOOMMemoryPressure:      "kill"
+		managedOOMMemoryPressureLimit: "50%"
+		rendered: """
+			[Slice]
+			ManagedOOMMemoryPressure=\(managedOOMMemoryPressure)
+			ManagedOOMMemoryPressureLimit=\(managedOOMMemoryPressureLimit)
+
+			"""
+	}
+	weztermScopeOomd: {
+		relPath:              ".config/systemd/user/app-wezterm-.scope.d/50-oomd.conf"
+		managedOOMPreference: "avoid"
+		rendered: """
+			[Scope]
+			ManagedOOMPreference=\(managedOOMPreference)
+
+			"""
+	}
 	maskedDaemon: {
 		relPath:    ".config/systemd/user/wayland-wm-app-daemon.service"
 		kind:       "symlink"
@@ -948,6 +968,22 @@ artifacts: [...foundation.#Artifact] & [
 		kind:     "file"
 		mode:     "0644"
 		contents: sessionContract.appSlice.rendered
+	},
+	{
+		id:       "session-app-slice-oomd"
+		owner:    "session"
+		relPath:  ".config/systemd/user/app-graphical.slice.d/60-oomd.conf"
+		kind:     "file"
+		mode:     "0644"
+		contents: sessionContract.appSliceOomd.rendered
+	},
+	{
+		id:       "session-wezterm-scope-oomd"
+		owner:    "session"
+		relPath:  sessionContract.weztermScopeOomd.relPath
+		kind:     "file"
+		mode:     "0644"
+		contents: sessionContract.weztermScopeOomd.rendered
 	},
 	{
 		id:       "session-autostart-iwgtk-hidden"

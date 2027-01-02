@@ -546,6 +546,12 @@ _envSshAgentContents: """
 
 	"""
 
+_envGoMemoryContents: """
+	GOTMPDIR=${GOTMPDIR:-${XDG_CACHE_HOME}/go-tmp}
+	GOMEMLIMIT=${GOMEMLIMIT:-2GiB}
+
+	"""
+
 _fishSshAgentContents: """
 	# Ensure fish inherits the systemd --user ssh-agent socket even before a fresh login.
 	if not set -q SSH_AUTH_SOCK; or test -z "$SSH_AUTH_SOCK"
@@ -757,6 +763,14 @@ _shellSet: #ShellArtifactSet & {
 			kind:     "file"
 			mode:     "0644"
 			contents: _envSshAgentContents
+		},
+		{
+			id:       "env-go-memory"
+			owner:    "shell"
+			relPath:  ".config/environment.d/25_go_memory.conf"
+			kind:     "file"
+			mode:     "0644"
+			contents: _envGoMemoryContents
 		},
 		{
 			id:       "fish-conf-ssh-agent"

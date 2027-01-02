@@ -82,6 +82,26 @@ valid: session.#SessionContract & {
 
 			"""
 	}
+	appSliceOomd: {
+		unit:                          "app-graphical.slice"
+		managedOOMMemoryPressure:      "kill"
+		managedOOMMemoryPressureLimit: "50%"
+		rendered: """
+			[Slice]
+			ManagedOOMMemoryPressure=kill
+			ManagedOOMMemoryPressureLimit=50%
+
+			"""
+	}
+	weztermScopeOomd: {
+		relPath:              ".config/systemd/user/app-wezterm-.scope.d/50-oomd.conf"
+		managedOOMPreference: "avoid"
+		rendered: """
+			[Scope]
+			ManagedOOMPreference=avoid
+
+			"""
+	}
 	maskedDaemon: {
 		relPath:    ".config/systemd/user/wayland-wm-app-daemon.service"
 		kind:       "symlink"

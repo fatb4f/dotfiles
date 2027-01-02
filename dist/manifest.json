@@ -214,6 +214,14 @@
       "relPath": ".config/environment.d/20_passage.conf"
     },
     {
+      "contents": "GOTMPDIR=${GOTMPDIR:-${XDG_CACHE_HOME}/go-tmp}\nGOMEMLIMIT=${GOMEMLIMIT:-2GiB}\n",
+      "id": "env-go-memory",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "shell",
+      "relPath": ".config/environment.d/25_go_memory.conf"
+    },
+    {
       "contents": "PINENTRY_PROGRAM=${PINENTRY_PROGRAM:-${HOME}/.local/bin/pinentry-bemenu-wrap}\nBEMENU_OPTS=${BEMENU_OPTS:--n -x indicator -H 32 --fn 'monospace 11' --tb #24283b --tf #2ac3de --fb #24283b --ff #a9b1d6 --nb #24283b --nf #a9b1d6 --hb #343a52 --hf #c0caf5 --cb #a9b1d6 --cf #24283b --fbb #24283b --fbf #bb9af7 --sb #343a52 --sf #c0caf5}\n",
       "id": "envd-pinentry",
       "kind": "file",
@@ -332,6 +340,22 @@
       "mode": "0644",
       "owner": "session",
       "relPath": ".config/systemd/user/app-graphical.slice.d/50-memory.conf"
+    },
+    {
+      "contents": "[Slice]\nManagedOOMMemoryPressure=kill\nManagedOOMMemoryPressureLimit=50%\n",
+      "id": "session-app-slice-oomd",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/systemd/user/app-graphical.slice.d/60-oomd.conf"
+    },
+    {
+      "contents": "[Scope]\nManagedOOMPreference=avoid\n",
+      "id": "session-wezterm-scope-oomd",
+      "kind": "file",
+      "mode": "0644",
+      "owner": "session",
+      "relPath": ".config/systemd/user/app-wezterm-.scope.d/50-oomd.conf"
     },
     {
       "contents": "[Slice]\nMemoryAccounting=yes\nMemoryHigh=1024M\nMemoryMax=1536M\n",
